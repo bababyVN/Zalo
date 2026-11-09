@@ -1,5 +1,5 @@
 {
-  "sha256": "23322ef8b51711a1010505ab8dbd4e763bb535ab9aabb3ca6dbd32547ec2cdef",
+  "sha256": "ed3a0d3ccccfd631cc6e31361a07a210ba5ef3470277b12057630e74ba7e36be",
   "files": [
     "kaggle_pipeline.py",
     "requirements-kaggle.txt",
@@ -9,6 +9,7 @@
     "lifemate/budget_audit.py",
     "lifemate/data.py",
     "lifemate/loss.py",
+    "lifemate/optimizer_state.py",
     "lifemate/predict.py",
     "lifemate/prepare_data.py",
     "lifemate/reference_controller.py",

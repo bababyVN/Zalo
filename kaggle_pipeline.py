@@ -136,7 +136,7 @@ def main():
     parser.add_argument("--exports", type=Path, help="Training-derived result_exports.json for predict mode")
     parser.add_argument("--reuse-inputs", action="store_true")
     parser.add_argument("--attention", choices=["auto", "sdpa", "xformers"], default="auto")
-    parser.add_argument("--optim", default="paged_adamw_8bit")
+    parser.add_argument("--optim", default="adamw_8bit")
     parser.add_argument("--stop-after-step", type=int, default=0)
     args = parser.parse_args()
     os.environ["CUDA_VISIBLE_DEVICES"] = "0,1" if args.gpus == 2 else "0"

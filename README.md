@@ -52,15 +52,30 @@ cấu hình chính chuyển sang1 epoch (267 bước), ước tính20–23h trê
 Khi resume checkpoint2, optimizer/RNG được nạp lại và lịch cosine/warmup
 được tính theo mục tiêu mới267 bước; không khởi tạo lại adapter.
 
+Optimizer dùng `adamw_8bit` không paging. Checkpoint từ optimizer paging có thể
+giữ thuộc tính `is_paged/page_deviceid` dù dữ liệu nạp lại nằm ở vùng nhớ thông thường.
+Hook resume chuyển đúng các buffer đó sang vùng nhớ GPU mới, giữ nguyên giá trị,
+kiểu dữ liệu, step, các moment và RNG. Checkpoint2 thực tế có216 buffer như vậy;
+27 kiểm thử CPU đã đạt, bao gồm đối chiếu các moment trước/sau khi chuyển.
+Lượt resume Budget04 đã COMPLETE ở checkpoint4: loss bước cuối0,9532,
+VRAM đỉnh6,27GiB trên2 T4. Lượt dài tiếp tục từ checkpoint4.
+
+Theo dõi `LIVE_METRICS.loss` theo từng bước và `session_steps_per_second`.
+Các số tổng hợp `train_loss/train_steps_per_second` mặc định của Trainer khi
+dừng sớm/resume dùng bộ đếm khác; không dùng chúng để tính ETA của phiên.
+
 Muốn kiểm tra2 bước mà giữ lịch learning rate của cả lượt train:
 
 ```python
 ARGS += ['--stop-after-step', '2']
 ```
 
+`--stop-after-step` là bước global: từ checkpoint2, dùng4 để kiểm tra thêm2 bước.
+
 Nếu preflight báo prompt dài hơn giới hạn, không bỏ mẫu hoặc cắt schema. Tăng `--seq-length`
 theo VRAM thực tế hoặc dùng model nhỏ hơn. Script cố ý dừng để tránh train sai.
-Tải weights chỉ xảy ra ở setup; ASR/LLM đều chạy local, không gọi dịch vụ suy luận bên ngoài.
+Tải weights chỉ xảy ra ở setup; ASR/LLM chạy trong môi trường Kaggle,
+không gọi dịch vụ suy luận bên ngoài.
 ASR public được dùng cho prediction, tuyệt đối không nhập vào dữ liệu train/tuning.
 Train ASR có thể đọc từ Inputs; ASR public luôn ghi vào Working để không ghi lên
 dataset cache chỉ đọc. Để dự đoán sau khi train, gắn output cuối và outputBudget02
@@ -76,13 +91,15 @@ Script điều phối hữu hạn dưới chạy trên máy quản lý, chỉ kh
 
 ```powershell
 .\.venv\Scripts\python.exe -u tools/run_kaggle_budget.py `
-  --start-kernel huyle234/lifemate-qwen3-budget-02 --next-run 3
+  --start-kernel huyle234/lifemate-qwen3-budget-04 --next-run 5 `
+  --model-source huyle234/lifemate-qwen3-budget-02 --epochs 1
 ```
 
 Nó chỉ nối phiên sau khi đã tải và kiểm tra trainer state/checkpoint, không chạy song song
 nhiều phiên. Mỗi phiên hard timeout tối đa8h; kiểm tra quota trước lần tiếp theo,
 dành ít nhất1h dự phòng và tính bảo thủ2 GPU-hours cho mỗi giờ chạy.
 Tiến độ lưu trong `.publish/kaggle-budget/controller-state.json` (không commit).
+Máy quản lý chỉ theo dõi/nối phiên, không train GPU local; cần giữ máy bật để tự nối phiên.
 Hết1 epoch thì dừng, không cố sử dụng hết30h. Các chỉ số loss chưa phải điểm thực thi
 hay độ chính xác trạng thái cuối của cuộc thi.
 

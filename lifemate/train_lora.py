@@ -171,7 +171,15 @@ def main():
         from torch.utils.data import Subset
         indices = random.Random(42).sample(range(len(valid)), args.max_eval_rows)
         valid = Subset(valid, indices)
-    trainer = Trainer(model=model, args=training_args, train_dataset=train,
+    class ResumeTrainer(Trainer):
+        def _load_optimizer_and_scheduler(self, checkpoint):
+            super()._load_optimizer_and_scheduler(checkpoint)
+            if checkpoint:
+                from lifemate.optimizer_state import normalize_restored_bnb_state
+                count = normalize_restored_bnb_state(self.optimizer)
+                print({"restored_optimizer_buffers_normalized": count,
+                       "local_rank": local_rank}, flush=True)
+    trainer = ResumeTrainer(model=model, args=training_args, train_dataset=train,
                             eval_dataset=valid, data_collator=collate)
     class LiveMetrics(TrainerCallback):
         def on_train_begin(self, args, state, control, **kwargs):

@@ -59,7 +59,7 @@ def stage_session(owner, number, source, hours, output, epochs=1.0, model_source
             "--grad-accum", "8", "--seq-length", "6144", "--max-steps", "-1",
             "--epochs", str(epochs), "--time-budget-hours", str(hours),
             "--asr-views", "--reuse-inputs", "--attention", "xformers",
-            "--optim", "paged_adamw_8bit"]
+            "--optim", "adamw_8bit"]
     build(ROOT, output, args, isolated_torch=True)
     kernel = f"{owner}/lifemate-qwen3-budget-{number:02d}"
     metadata = {
@@ -98,6 +98,7 @@ def main():
     parser.add_argument("--poll-seconds", type=int, default=45)
     parser.add_argument("--epochs", type=float, default=1.0,
                         help="Measured T4 throughput fits one complete epoch within 30h")
+    parser.add_argument("--model-source", help="Completed base-weight kernel; defaults to start-kernel")
     args = parser.parse_args()
     with controller_lock(ROOT / ".publish/kaggle-budget/controller.lock"):
         run_controller(args)
@@ -110,6 +111,8 @@ def run_controller(args):
             or not 10 <= args.poll_seconds <= 60 or not 1 <= args.epochs <= 2):
         raise ValueError("Keep >=1h quota reserve, <=4 sessions and 10-60s polling")
     owner = args.start_kernel.split("/")[0]
+    if args.model_source and not re.fullmatch(re.escape(owner) + r"/lifemate-qwen3-budget-\d+", args.model_source):
+        raise ValueError("Base weights must come from the same owner's LifeMate kernel")
     kernel = args.start_kernel
     work = ROOT / ".publish/kaggle-budget"
     ledger = work / "controller-state.json"
@@ -168,7 +171,8 @@ def run_controller(args):
             return
         directory = work / f"run{number:02d}"
         next_kernel = stage_session(owner, number, kernel, hard_seconds / 3600 - .5,
-                                    directory, epochs=args.epochs, model_source=args.start_kernel)
+                                    directory, epochs=args.epochs,
+                                    model_source=args.model_source or args.start_kernel)
         try:
             existing = cli("kernels", "status", next_kernel)
         except RuntimeError as exc:
