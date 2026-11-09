@@ -1,0 +1,134 @@
+# LifeMate: Kaggle training
+
+Code cho Zalo AI Challenge 2026 LifeMate. Không chứa dữ liệu thi, API key hay model weights.
+Dữ liệu thi chỉ được lưu trong Kaggle dataset **private** theo README của ban tổ chức.
+
+## Những gì đã kiểm tra
+
+- Đọc thành công 1.545 mẫu train và 634 mẫu public input.
+- Chuyển nhãn train thành dữ liệu next-action: 4.262 dòng train, 1.091 dòng validation.
+- Chỉ truy cập state qua ToolEnv; code agent không đọc `state.json`.
+- Unit tests cho kiểm tra schema, grounding, log, lặp thao tác, deadline và tạo đúng một ToolEnv.
+- Script Kaggle tự chứa mã nguồn, không cần token GitHub để clone private repo.
+
+Đây là baseline. Chưa có điểm leaderboard hay benchmark A30; deadline của Hugging Face generation
+là cooperative. Cần kiểm tra lại chất lượng hỏi thiếu thông tin và coverage của result-ID adapters.
+
+## Chạy trên Kaggle
+
+1. Gắn hai dataset private `huyle234/lifemate-train-public-test` và
+   `huyle234/lifemate-train-asr-cache` vào Inputs.
+2. Import notebook `build/kaggle/lifemate_kaggle.ipynb` được tạo bằng lệnh dưới.
+3. Bật Internet cho bước cài thư viện/tải weights, chọn GPU T4 ×2.
+4. Run All. Cấu hình dưới train Qwen3 4B QLoRA, rank16 trên các linear layer,
+   2 epoch, global batch16. Bộ dữ liệu hiện tại tương ứng 534 optimizer steps.
+
+```bash
+python tools/build_kaggle.py --isolated-torch --mode train --backend peft --profile 16gb \
+  --gpus 2 --grad-accum 8 --seq-length 6144 --max-steps -1 --epochs 2 \
+  --time-budget-hours 7.5 --asr-views --reuse-inputs --attention xformers
+```
+
+Đầu ra nằm tại `/kaggle/working/lifemate/`:
+
+```text
+adapter/                      adapter và checkpoint
+prepared/                     dữ liệu next-action từ train
+prepared/result_exports.json  ID paths học từ tool_results của train
+result/submission.jsonl       634 dòng nếu không đặt --limit-predict
+result/submission.diagnostics.jsonl
+packages.txt
+```
+
+Bootstrap tạo môi trường riêng ở `/tmp`, ghim torch2.7.1/CUDA12.6 và xformers.
+Attention causal tiết kiệm bộ nhớ và loss chỉ trên token assistant giữ nguyên
+schema/lịch sử. Preflight hiện đo được độ dài lớn nhất 5.545 token trên train.
+
+Chạy thử 2 bước mà vẫn giữ lịch learning rate của toàn bộ 2 epoch:
+
+```python
+ARGS += ['--stop-after-step', '2']
+```
+
+Nếu preflight báo prompt dài hơn giới hạn, không bỏ mẫu hoặc cắt schema. Tăng `--seq-length`
+theo VRAM thực tế hoặc dùng model nhỏ hơn. Script cố ý dừng để tránh train sai.
+Tải weights chỉ xảy ra ở setup; ASR/LLM đều chạy local, không gọi dịch vụ suy luận bên ngoài.
+ASR public được dùng cho prediction, tuyệt đối không nhập vào dữ liệu train/tuning.
+
+Phiên train dừng có lưu optimizer/RNG checkpoint khi hết ngân sách phiên.
+Để tiếp tục, gắn output của phiên **COMPLETE** làm Input, giữ `--reuse-inputs`
+và bỏ `--stop-after-step`. Output của phiên ERROR không gắn được làm kernel source.
+Model weights, ASR và checkpoint được tìm lại trong Inputs; dữ liệu không bị cắt.
+
+Script điều phối hữu hạn dưới chạy trên máy quản lý, chỉ khởi chạy train trên Kaggle:
+
+```powershell
+.\.venv\Scripts\python.exe -u tools/run_kaggle_budget.py `
+  --start-kernel huyle234/lifemate-qwen3-budget-02 --next-run 3
+```
+
+Nó chỉ nối phiên sau khi đã tải và kiểm tra trainer state/checkpoint, không chạy song song
+nhiều phiên. Mỗi phiên hard timeout tối đa8h; kiểm tra quota trước lần tiếp theo,
+dành ít nhất1h dự phòng và tính bảo thủ2 GPU-hours cho mỗi giờ chạy.
+Tiến độ lưu trong `.publish/kaggle-budget/controller-state.json` (không commit).
+Hết 2 epoch thì dừng, không cố sử dụng hết30h. Các chỉ số loss chưa phải điểm thực thi
+hay độ chính xác trạng thái cuối của cuộc thi.
+
+## Chạy local trên RTX 3070
+
+Train local đã dừng theo yêu cầu người dùng; checkpoint50 vẫn được giữ trong
+`runs/local/adapter-live`. Các lệnh sau chỉ để tham khảo, không tự chạy lại local.
+
+Môi trường Python riêng `.venv`; không thay Python hệ thống. Nếu nhiều ứng dụng khác đang chiếm VRAM,
+dùng `Qwen/Qwen2.5-1.5B-Instruct` và profile 8gb thay cho model 4B của Kaggle.
+Loss PEFT chỉ tạo logits cho token assistant được chấm, có cùng mục tiêu cross entropy,
+giảm đáng kể bộ nhớ so với tạo logits cho toàn bộ prompt dài.
+
+```powershell
+python -m venv .venv
+$env:PIP_CACHE_DIR = "$PWD\.tools\pip-cache"
+.\.venv\Scripts\python.exe -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu126
+.\.venv\Scripts\python.exe -m pip install -r requirements-kaggle.txt
+.\.venv\Scripts\python.exe kaggle_pipeline.py --mode train `
+  --data-root "C:\Users\Admin\Downloads\train+public_test" `
+  --work-dir "C:\Users\Admin\Desktop\zalo\runs\local" `
+  --model Qwen/Qwen2.5-1.5B-Instruct --backend peft --profile 8gb `
+  --seq-length 6144 --max-steps 100 --grad-accum 8
+```
+
+Preflight tính độ dài tất cả dòng trước khi train. Checkpoint lưu mỗi 25 steps;
+resume bằng `--resume <đường-dẫn-checkpoint>`. Tăng max-steps khi resume để học tiếp.
+Với `--max-steps -1`, script dùng số epochs (`--epochs`, mặc định 2).
+
+## Tải data lên Kaggle
+
+Cài Kaggle CLI vào môi trường riêng rồi đăng nhập theo hướng dẫn của CLI.
+Không gửi mật khẩu hoặc token vào chat, không commit file xác thực vào repo.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-publish.txt
+.\.venv\Scripts\python.exe tools/kaggle_cli.py auth login
+.\.venv\Scripts\python.exe tools/publish_kaggle.py `
+  --data-root "C:\Users\Admin\Downloads\train+public_test" `
+  --archive "C:\Users\Admin\Downloads\train+public_test.zip" `
+  --owner huyle234 --upload
+```
+
+Không truyền `--public`. Nếu dataset đã tồn tại, dùng thêm `--new-version`.
+Mặc định **không** khởi chạy GPU Kaggle; `--push-kernel` mới upload và bắt đầu một run Kaggle.
+Notebook có thể import thủ công mà không dùng tùy chọn đó.
+Đóng gói/upload/extract archive là thao tác lưu trữ dữ liệu; code suy luận không phân tích state files.
+
+Trên máy đang làm việc có thể chạy `login_kaggle.cmd` để đăng nhập và lưu credentials
+trong `.publish/kaggle-auth` đã được gitignore. Không gửi verification code/token vào chat.
+
+## Kiểm thử và phương án chi tiết
+
+```bash
+python -m unittest discover -s lifemate -p 'test_*.py' -v
+python -m compileall -q lifemate tools kaggle_pipeline.py
+python lifemate/budget_audit.py
+python kaggle_pipeline.py --mode check --data-root /path/to/train+public_test
+```
+
+`lifemate/PROPOSAL.md` giải thích kiến trúc, ngân sách tham số, augmentation và giới hạn runtime.

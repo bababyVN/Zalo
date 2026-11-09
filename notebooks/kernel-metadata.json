@@ -1,0 +1,18 @@
+{
+  "id": "huyle234/lifemate-qwen3-train-infer",
+  "title": "Lifemate Qwen3 Train Infer",
+  "code_file": "lifemate_kaggle.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "huyle234/lifemate-train-public-test",
+    "huyle234/lifemate-train-asr-cache"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": []
+}
