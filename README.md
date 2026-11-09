@@ -18,14 +18,15 @@ là cooperative. Cần kiểm tra lại chất lượng hỏi thiếu thông tin
 
 1. Gắn hai dataset private `huyle234/lifemate-train-public-test` và
    `huyle234/lifemate-train-asr-cache` vào Inputs.
-2. Import notebook `build/kaggle/lifemate_kaggle.ipynb` được tạo bằng lệnh dưới.
+2. Import notebook có sẵn tại `notebooks/lifemate_kaggle.ipynb`, hoặc tạo lại
+   `build/kaggle/lifemate_kaggle.ipynb` bằng lệnh dưới.
 3. Bật Internet cho bước cài thư viện/tải weights, chọn GPU T4 ×2.
 4. Run All. Cấu hình dưới train Qwen3 4B QLoRA, rank16 trên các linear layer,
-   2 epoch, global batch16. Bộ dữ liệu hiện tại tương ứng 534 optimizer steps.
+   1 epoch, global batch16. Bộ dữ liệu hiện tại tương ứng 267 optimizer steps.
 
 ```bash
 python tools/build_kaggle.py --isolated-torch --mode train --backend peft --profile 16gb \
-  --gpus 2 --grad-accum 8 --seq-length 6144 --max-steps -1 --epochs 2 \
+  --gpus 2 --grad-accum 8 --seq-length 6144 --max-steps -1 --epochs 1 \
   --time-budget-hours 7.5 --asr-views --reuse-inputs --attention xformers
 ```
 
@@ -44,7 +45,14 @@ Bootstrap tạo môi trường riêng ở `/tmp`, ghim torch2.7.1/CUDA12.6 và x
 Attention causal tiết kiệm bộ nhớ và loss chỉ trên token assistant giữ nguyên
 schema/lịch sử. Preflight hiện đo được độ dài lớn nhất 5.545 token trên train.
 
-Chạy thử 2 bước mà vẫn giữ lịch learning rate của toàn bộ 2 epoch:
+Lượt kiểm tra2 bước ban đầu giữ lịch learning rate của2 epoch (534 bước),
+loss cuối1,1684 và VRAM đỉnh5,76GiB. Bước thứ hai mất khoảng270s; do đó
+cấu hình chính chuyển sang1 epoch (267 bước), ước tính20–23h trên2 T4.
+Đây là ước tính từ lượt ngắn, cần cập nhật khi có thêm bước train thực tế.
+Khi resume checkpoint2, optimizer/RNG được nạp lại và lịch cosine/warmup
+được tính theo mục tiêu mới267 bước; không khởi tạo lại adapter.
+
+Muốn kiểm tra2 bước mà giữ lịch learning rate của cả lượt train:
 
 ```python
 ARGS += ['--stop-after-step', '2']
@@ -54,6 +62,10 @@ Nếu preflight báo prompt dài hơn giới hạn, không bỏ mẫu hoặc c�
 theo VRAM thực tế hoặc dùng model nhỏ hơn. Script cố ý dừng để tránh train sai.
 Tải weights chỉ xảy ra ở setup; ASR/LLM đều chạy local, không gọi dịch vụ suy luận bên ngoài.
 ASR public được dùng cho prediction, tuyệt đối không nhập vào dữ liệu train/tuning.
+Train ASR có thể đọc từ Inputs; ASR public luôn ghi vào Working để không ghi lên
+dataset cache chỉ đọc. Để dự đoán sau khi train, gắn output cuối và outputBudget02
+(chứa base weights), chạy `--mode predict --reuse-inputs --gpus 1`.
+Có thể chỉ định trực tiếp `--model-dir`, `--adapter-dir` và `--exports`.
 
 Phiên train dừng có lưu optimizer/RNG checkpoint khi hết ngân sách phiên.
 Để tiếp tục, gắn output của phiên **COMPLETE** làm Input, giữ `--reuse-inputs`
@@ -71,7 +83,7 @@ Nó chỉ nối phiên sau khi đã tải và kiểm tra trainer state/checkpoin
 nhiều phiên. Mỗi phiên hard timeout tối đa8h; kiểm tra quota trước lần tiếp theo,
 dành ít nhất1h dự phòng và tính bảo thủ2 GPU-hours cho mỗi giờ chạy.
 Tiến độ lưu trong `.publish/kaggle-budget/controller-state.json` (không commit).
-Hết 2 epoch thì dừng, không cố sử dụng hết30h. Các chỉ số loss chưa phải điểm thực thi
+Hết1 epoch thì dừng, không cố sử dụng hết30h. Các chỉ số loss chưa phải điểm thực thi
 hay độ chính xác trạng thái cuối của cuộc thi.
 
 ## Chạy local trên RTX 3070

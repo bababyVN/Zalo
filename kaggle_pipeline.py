@@ -132,6 +132,8 @@ def main():
     parser.add_argument("--gpus", type=int, choices=[1, 2], default=1)
     parser.add_argument("--time-budget-hours", type=float, default=0)
     parser.add_argument("--model-dir", type=Path)
+    parser.add_argument("--adapter-dir", type=Path, help="Existing adapter/checkpoint for predict mode")
+    parser.add_argument("--exports", type=Path, help="Training-derived result_exports.json for predict mode")
     parser.add_argument("--reuse-inputs", action="store_true")
     parser.add_argument("--attention", choices=["auto", "sdpa", "xformers"], default="auto")
     parser.add_argument("--optim", default="paged_adamw_8bit")
@@ -154,6 +156,7 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     prepared = work / "prepared"
     asr_cache = work / "asr"
+    train_asr_json = asr_cache / "train_asr.json"
     model = args.model_dir or work / "models" / args.model.split("/")[-1]
     adapter = work / "adapter"
     if args.reuse_inputs:
@@ -161,21 +164,27 @@ def main():
         if prior_model:
             args.model_dir = model = prior_model
         if prior_asr:
-            asr_cache = prior_asr
+            train_asr_json = prior_asr / "train_asr.json"
         if not args.resume and prior_checkpoint:
             args.resume = prior_checkpoint
         if args.asr_views and not prior_asr:
             raise FileNotFoundError("Attach the private train ASR cache dataset before resuming")
         print("REUSE", {"model": str(prior_model), "asr": str(prior_asr),
                         "checkpoint": str(prior_checkpoint)}, flush=True)
+    if args.mode == "predict":
+        adapter = args.adapter_dir or args.resume or adapter
+        for candidate in (adapter.parent / "prepared", adapter.parent.parent / "prepared"):
+            if (candidate / "result_exports.json").is_file():
+                prepared = candidate
+                break
     if args.mode in {"prepare", "train", "all"}:
         extra = []
         if args.asr_views:
-            if not (asr_cache / "train_asr.json").is_file():
+            if not train_asr_json.is_file():
                 asr = ensure_asr(work)
                 run(sys.executable, "-m", "lifemate.asr_cache", "--root", root, "--split", "train",
                     "--model", asr, "--output", asr_cache)
-            extra = ["--asr-cache", asr_cache / "train_asr.json"]
+            extra = ["--asr-cache", train_asr_json]
         run(sys.executable, "-m", "lifemate.prepare_data", "--root", root, "--output", prepared, *extra)
     if args.mode == "prepare":
         return
@@ -208,6 +217,9 @@ def main():
     if args.mode in {"predict", "all"}:
         if not (adapter / "adapter_config.json").exists() or not model.exists():
             raise FileNotFoundError("Cần model local và adapter đã train trước khi predict")
+        exports = args.exports or prepared / "result_exports.json"
+        if not exports.is_file():
+            raise FileNotFoundError("Attach prepared/result_exports.json from training or pass --exports")
         # Setup download happens before inference; no inference API is called.
         asr = ensure_asr(work)
         run(sys.executable, "-m", "lifemate.asr_cache", "--root", root, "--split", "public_test",
@@ -216,7 +228,7 @@ def main():
             "--model", model, "--adapter", adapter,
             "--asr-cache", asr_cache / "public_test_asr.json",
             "--asr-seconds", asr_cache / "public_test_asr_seconds.json",
-            "--exports", prepared / "result_exports.json",
+            "--exports", exports,
             "--output", work / "result" / "submission.jsonl",
             "--limit", args.limit_predict)
     with (work / "packages.txt").open("w", encoding="utf-8") as handle:

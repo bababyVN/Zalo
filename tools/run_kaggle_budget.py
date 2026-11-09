@@ -53,11 +53,11 @@ def trainer_state(kernel, destination):
     return state
 
 
-def stage_session(owner, number, source, hours, output):
+def stage_session(owner, number, source, hours, output, epochs=1.0, model_source=None):
     args = ["--mode", "train", "--model", "Qwen/Qwen3-4B-Instruct-2507",
             "--profile", "16gb", "--backend", "peft", "--gpus", "2",
             "--grad-accum", "8", "--seq-length", "6144", "--max-steps", "-1",
-            "--epochs", "2", "--time-budget-hours", str(hours),
+            "--epochs", str(epochs), "--time-budget-hours", str(hours),
             "--asr-views", "--reuse-inputs", "--attention", "xformers",
             "--optim", "paged_adamw_8bit"]
     build(ROOT, output, args, isolated_torch=True)
@@ -69,7 +69,8 @@ def stage_session(owner, number, source, hours, output):
         "machine_shape": "NvidiaTeslaT4",
         "dataset_sources": [f"{owner}/lifemate-train-public-test",
                             f"{owner}/lifemate-train-asr-cache"],
-        "kernel_sources": [source], "competition_sources": [], "model_sources": []}
+        "kernel_sources": list(dict.fromkeys([source, model_source or source])),
+        "competition_sources": [], "model_sources": []}
     (output / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     return kernel
 
@@ -95,6 +96,8 @@ def main():
     parser.add_argument("--max-sessions", type=int, default=4)
     parser.add_argument("--reserve-hours", type=float, default=1.0)
     parser.add_argument("--poll-seconds", type=int, default=45)
+    parser.add_argument("--epochs", type=float, default=1.0,
+                        help="Measured T4 throughput fits one complete epoch within 30h")
     args = parser.parse_args()
     with controller_lock(ROOT / ".publish/kaggle-budget/controller.lock"):
         run_controller(args)
@@ -103,7 +106,8 @@ def main():
 def run_controller(args):
     if not re.fullmatch(r"[A-Za-z0-9_-]+/lifemate-qwen3-budget-\d+", args.start_kernel):
         raise ValueError("Use the authorized LifeMate budget kernel")
-    if args.reserve_hours < 1 or not 1 <= args.max_sessions <= 4 or not 10 <= args.poll_seconds <= 60:
+    if (args.reserve_hours < 1 or not 1 <= args.max_sessions <= 4
+            or not 10 <= args.poll_seconds <= 60 or not 1 <= args.epochs <= 2):
         raise ValueError("Keep >=1h quota reserve, <=4 sessions and 10-60s polling")
     owner = args.start_kernel.split("/")[0]
     kernel = args.start_kernel
@@ -163,11 +167,16 @@ def run_controller(args):
             print("BUDGET_STOP", json.dumps(report), flush=True)
             return
         directory = work / f"run{number:02d}"
-        next_kernel = stage_session(owner, number, kernel, hard_seconds / 3600 - .5, directory)
+        next_kernel = stage_session(owner, number, kernel, hard_seconds / 3600 - .5,
+                                    directory, epochs=args.epochs, model_source=args.start_kernel)
         try:
             existing = cli("kernels", "status", next_kernel)
         except RuntimeError as exc:
-            if not any(code in str(exc) for code in ("404", "403", "not found", "Not Found")):
+            # The official SDK rewrites a missing kernel's 403/404 into this
+            # generic permission message. The same owner's source and quota
+            # have already authenticated successfully above.
+            if not any(code in str(exc) for code in (
+                    "404", "403", "not found", "Not Found", "Permission 'kernels.get' was denied")):
                 raise
         else:
             raise RuntimeError("Resume destination already exists; refusing duplicate launch: " + existing)

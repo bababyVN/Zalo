@@ -176,6 +176,7 @@ def main():
     class LiveMetrics(TrainerCallback):
         def on_train_begin(self, args, state, control, **kwargs):
             self.started = time.monotonic()
+            self.start_step = state.global_step
             if state.is_world_process_zero:
                 print({"wrapped_model": type(trainer.model_wrapped).__name__,
                        "world_size": torch.distributed.get_world_size() if torch.distributed.is_initialized() else 1,
@@ -205,6 +206,9 @@ def main():
                 return
             record = {"step": state.global_step, "max_steps": state.max_steps,
                       "epoch": state.epoch, "unix_time": time.time(),
+                      "session_elapsed_seconds": time.monotonic()-self.started,
+                      "optimizer_steps_in_session": state.global_step-self.start_step,
+                      "session_steps_per_second": (state.global_step-self.start_step)/max(.001,time.monotonic()-self.started),
                       "gpu_allocated_gib": torch.cuda.memory_allocated()/2**30,
                       "gpu_peak_gib": torch.cuda.max_memory_allocated()/2**30,
                       **(logs or {})}

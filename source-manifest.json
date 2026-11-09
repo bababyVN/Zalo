@@ -1,7 +1,7 @@
 {
-  "README.md": "2e3c8b0e443e84df09af77c89ecfcd2354759fe49ffc257cb0b0f7b5ac5a2b65",
+  "README.md": "f6e978e00e3dae2973d78bdeb3d802f6ffd9b3d600eb219f6f3e4b2beff3badc",
   ".gitignore": "ba67e21c68769e289a531195564553fadeaf6a626add2894722106b0cab1d585",
-  "kaggle_pipeline.py": "1cabb71a3f73d5e6168ad1bcd4a6f43e98dcdfb110863a01f938d4ab7f2c2365",
+  "kaggle_pipeline.py": "d27b8cfa5ee3e9512db0eeb468934affacda5ec37e63f1bde14d1fcfa8eaafa0",
   "requirements-kaggle.txt": "598bae3310c7ce459005ce76aa6f94e69172d54788950c0248fd3ce4c80d8539",
   "requirements-publish.txt": "4b393e7f96215654787e296d0143b00c159fa22f9696a967907a75a57a609c72",
   "login_kaggle.cmd": "714cfa8329b54c82039c814382770041711b9b00733974b99e7d72f086c3af9f",
@@ -9,8 +9,8 @@
   "tools/kaggle_cli.py": "162899e97ff6d652b15cd91b6b44198a49c4f3b29c6032f646b4313cadff1412",
   "tools/kaggle_status.py": "ee29aa4ad551daed1769d6e7385f64469c0bd4202df6e706913fd71582a221ea",
   "tools/materialize_data.py": "22950b5a15b193c06ac164e06b84552055889b36c9d12658a063681b7bd309ef",
-  "tools/publish_kaggle.py": "9e7696bebca0b96ac9ca0e7a6f26ae7096bc78d9e669be5633b54313066560ad",
-  "tools/run_kaggle_budget.py": "f927addabb76cf5f6f47b779ef2032b94dafda592145e496ddd471851408ad41",
+  "tools/publish_kaggle.py": "316fef732e7d89dc8b6a7ee8ff4bde1cc23648505ef85138fbb2c3370feea79d",
+  "tools/run_kaggle_budget.py": "878191120dff35c29fb604dfb4374872f1f0e83578815d790939d4d08b021142",
   "lifemate/__init__.py": "393f555664ca63d80e1761af8169ac1d5ff62cac7ff796baab56366e523dfab6",
   "lifemate/asr_cache.py": "7902192ded1637b34b5ec4dffc79c0bdb38c804b3c1d8aeb88cf18e29e43e1f8",
   "lifemate/budget_audit.py": "9c8dd9b0f2013e833a0849db1c77854f4cd5758d27db4110604b1f05e960bed7",
@@ -21,7 +21,7 @@
   "lifemate/reference_controller.py": "818fb14f442eaa8e2b02e7deb308893545fc2d4cc481cac5531c6fd658daf43e",
   "lifemate/test_data_pipeline.py": "f9fa4aa234394b9155467451ab96edca6ae670261393144fbf03aca8423bb75b",
   "lifemate/test_reference_controller.py": "e5b6c6da70b74e8d650b5694d4b6efefbfce7b46e2f7b58a1b24cbe22a2c598c",
-  "lifemate/train_lora.py": "f830f5d8d430b3cad80672cc348f6a899917f3c1d570f6abf05371efd2cf4501",
+  "lifemate/train_lora.py": "56604fe3fc962ef6e91988851de4c0a6004d2e0ba9fa0fc0c7b216c881bcabce",
   "lifemate/xformers_attention.py": "b312b34627e0c5204dccd90af63ffb65af3c973a5143309b7c9feefeeccffc06",
-  "lifemate/PROPOSAL.md": "6697fb37fc776e7e479efddb248872b021132dda7f4dcb5d1672b48e8c02e65e"
+  "lifemate/PROPOSAL.md": "616e93ceeace1a8273cfe97a8c85e1f7384ea87cfcd86e2b6d873ba8cf1cf6c4"
 }

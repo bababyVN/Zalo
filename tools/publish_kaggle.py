@@ -44,7 +44,14 @@ def stage(root, archive, owner, output, *, cli_args=None):
                        "Original authors retain rights. Do not redistribute. "
                        f"Contains {counts['train']} train and {counts['public_test']} public input samples."}
     (dataset_dir / "dataset-metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-    kernel_dir = build(Path(__file__).resolve().parents[1], output / "kernel", cli_args)
+    # Standalone upload path also uses the tested T4 attention/runtime recipe.
+    # This clean-transcript starter does not assume an ASR dataset exists yet.
+    recipe = cli_args or ["--mode", "train", "--backend", "peft", "--profile", "16gb",
+        "--gpus", "2", "--grad-accum", "8", "--seq-length", "6144",
+        "--max-steps", "-1", "--epochs", "1", "--time-budget-hours", "7.5",
+        "--attention", "xformers"]
+    kernel_dir = build(Path(__file__).resolve().parents[1], output / "kernel", recipe,
+                       isolated_torch=True)
     kernel = {"id": f"{owner}/lifemate-qwen3-train-infer", "title": "Lifemate Qwen3 Train Infer",
         "code_file": "run_kaggle.py", "language": "python", "kernel_type": "script",
         "is_private": "true", "enable_gpu": "true", "enable_internet": "true",
