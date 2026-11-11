@@ -23,13 +23,20 @@ def summarize(paths):
     recent = sorted(unique.values(), key=lambda r: r["step"])[-10:]
     seconds = ((recent[-1]["unix_time"]-recent[0]["unix_time"])
                / (recent[-1]["step"]-recent[0]["step"])) if len(recent) > 1 else None
+    eval_events = {r["unix_time"]: r for r in evaluations
+                   if r["source_log"] == latest["source_log"]
+                   and recent[0]["unix_time"] < r["unix_time"] <= latest["unix_time"]}
+    eval_seconds = sum(r.get("eval_runtime", 0) for r in eval_events.values())
+    training_seconds = ((latest["unix_time"]-recent[0]["unix_time"]-eval_seconds)
+                        / (latest["step"]-recent[0]["step"])) if len(recent) > 1 else None
     return {"latest_training": latest,
             "progress_percent": 100*latest["step"]/latest["max_steps"],
             "latest_validation": evaluations[-1] if evaluations else None,
             "recent_seconds_per_step_including_intervening_eval_and_save": seconds,
+            "recent_training_seconds_per_step_excluding_recorded_eval": training_seconds,
             "remaining_training_hours_at_recent_rate":
-                seconds*(latest["max_steps"]-latest["step"])/3600 if seconds else None,
-            "note": "Recorded metrics only; remote liveness and final checkpoints require separate verification."}
+                training_seconds*(latest["max_steps"]-latest["step"])/3600 if training_seconds else None,
+            "note": "Training ETA excludes future evaluation/setup; remote liveness and final checkpoints require separate verification."}
 
 
 if __name__ == "__main__":
