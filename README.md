@@ -88,6 +88,11 @@ thành2 nhóm độc lập, mỗi nhóm dùng cùng weights trên một GPU. M�
 Một worker lỗi sẽ dừng worker còn lại và giữ các shard để kiểm tra.
 Đích triển khai A30 dùng `--gpus 1`, một bản model; đây không phải ensemble.
 Phần điều phối đã qua kiểm thử CPU, chạy GPU thực tế sau khi train còn chờ xác minh.
+Notebook dự đoán riêng: `notebooks/predict_kaggle.ipynb` (bản script:
+`notebooks/predict_kaggle.py`). Gắn output train đã COMPLETE với checkpoint cuối,
+outputBudget02 chứa base weights, cùng dataset private. Notebook đặt sẵn
+`--mode predict --gpus 2 --reuse-inputs --limit-predict 0` để xử lý toàn bộ public.
+Trước khi chạy lượt cuối, xác minh checkpoint267 và quota còn lại.
 
 Phiên train dừng có lưu optimizer/RNG checkpoint khi hết ngân sách phiên.
 Để tiếp tục, gắn output của phiên **COMPLETE** làm Input, giữ `--reuse-inputs`

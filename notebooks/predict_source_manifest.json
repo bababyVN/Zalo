@@ -1,0 +1,20 @@
+{
+  "sha256": "c954c8e563436e1718944dd9ac893cd62f5582346c4cad77b9e0e9b68c949b3d",
+  "files": [
+    "kaggle_pipeline.py",
+    "requirements-kaggle.txt",
+    "tools/materialize_data.py",
+    "lifemate/__init__.py",
+    "lifemate/asr_cache.py",
+    "lifemate/budget_audit.py",
+    "lifemate/data.py",
+    "lifemate/loss.py",
+    "lifemate/optimizer_state.py",
+    "lifemate/predict.py",
+    "lifemate/prepare_data.py",
+    "lifemate/reference_controller.py",
+    "lifemate/sharding.py",
+    "lifemate/train_lora.py",
+    "lifemate/xformers_attention.py"
+  ]
+}
