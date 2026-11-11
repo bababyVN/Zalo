@@ -1,5 +1,5 @@
 {
-  "README.md": "43b78200b492e5cdac32b47d4858dfc91b5dc1f1cebbe91a774a5e8cfa3950d1",
+  "README.md": "a04c7fb907d1dd893c2df3f02735a7193a89600ad0a3be585118754cbfc34548",
   ".gitignore": "3edd5a4fd4f4fd504b1641cea396c3fa89942318c5da26d9c0ffe8d9ad61e244",
   "kaggle_pipeline.py": "065929af3e668697584f6f6ec457a15732ee6389ef11a5ef078796f5e4bc31c0",
   "requirements-kaggle.txt": "80ce97df4d42dfa959ba36607214ca02b6824f4b9e474cd70bf01dfe4b9d79df",
@@ -25,5 +25,6 @@
   "lifemate/test_reference_controller.py": "e5b6c6da70b74e8d650b5694d4b6efefbfce7b46e2f7b58a1b24cbe22a2c598c",
   "lifemate/train_lora.py": "63430b91152ff23cb4d6172a8c139539cbf864ba5edb885be21c97e4e405a943",
   "lifemate/xformers_attention.py": "b312b34627e0c5204dccd90af63ffb65af3c973a5143309b7c9feefeeccffc06",
-  "lifemate/PROPOSAL.md": "684ef941ed47d6b52d6036309339b8d2c9ee3d96a03ca0b06864ce5e7d1671a8"
+  "lifemate/PROPOSAL.md": "684ef941ed47d6b52d6036309339b8d2c9ee3d96a03ca0b06864ce5e7d1671a8",
+  "tools/report_kaggle.py": "ccfe8785f78f22e1990475769a7585edb639ff441b91d7321bae4e125816b7b5"
 }

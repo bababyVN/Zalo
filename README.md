@@ -102,6 +102,10 @@ Mặc định `--quota-rate 2` vẫn bảo thủ. Tài khoản hiện tại đã
 tiêu thụ khoảng1 giờ quota/giờ chạy; `--quota-rate 1.05` thêm5% dự phòng theo
 đơn vị quota thực tế. Mỗi lần nối phiên vẫn đọc lại quota từ Kaggle.
 Tiến độ lưu trong `.publish/kaggle-budget/controller-state.json` (không commit).
+Tổng hợp các log đã ghi bằng `python tools/report_kaggle.py <log1> <log2>
+--output runs/kaggle/progress-report.json`. Công cụ đọc được cả log follow và
+JSON snapshot, báo validation là `null` khi chưa có; trạng thái RUNNING và
+checkpoint cuối vẫn phải xác minh riêng qua Kaggle.
 Máy quản lý chỉ theo dõi/nối phiên, không train GPU local; cần giữ máy bật để tự nối phiên.
 Hết1 epoch thì dừng, không cố sử dụng hết30h. Các chỉ số loss chưa phải điểm thực thi
 hay độ chính xác trạng thái cuối của cuộc thi.
