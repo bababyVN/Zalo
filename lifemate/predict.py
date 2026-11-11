@@ -123,6 +123,8 @@ def predict(args):
     items = load_items(root, args.split)
     if args.limit:
         items = items[:args.limit]
+    from .sharding import shard_items
+    items = shard_items(items, getattr(args, "shard_index", 0), getattr(args, "num_shards", 1))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     diagnostics = args.output.with_suffix(".diagnostics.jsonl")
     with args.output.open("w", encoding="utf-8") as fout, diagnostics.open("w", encoding="utf-8") as log:
@@ -168,4 +170,6 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--seconds", type=float, default=26)
+    parser.add_argument("--shard-index", type=int, default=0)
+    parser.add_argument("--num-shards", type=int, default=1)
     predict(parser.parse_args())

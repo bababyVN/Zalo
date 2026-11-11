@@ -224,13 +224,44 @@ def main():
         asr = ensure_asr(work)
         run(sys.executable, "-m", "lifemate.asr_cache", "--root", root, "--split", "public_test",
             "--model", asr, "--output", asr_cache)
-        run(sys.executable, "-m", "lifemate.predict", "--root", root,
+        prediction = [sys.executable, "-m", "lifemate.predict", "--root", root,
             "--model", model, "--adapter", adapter,
             "--asr-cache", asr_cache / "public_test_asr.json",
             "--asr-seconds", asr_cache / "public_test_asr_seconds.json",
             "--exports", exports,
-            "--output", work / "result" / "submission.jsonl",
-            "--limit", args.limit_predict)
+            "--limit", args.limit_predict]
+        output = work / "result" / "submission.jsonl"
+        if args.gpus == 1:
+            run(*prediction, "--output", output)
+        else:
+            from lifemate.sharding import merge_jsonl
+            output.parent.mkdir(parents=True, exist_ok=True)
+            shards = [output.with_name(f"submission.rank{rank}.jsonl") for rank in range(2)]
+            jobs = []
+            try:
+                for rank, shard in enumerate(shards):
+                    environment = {**os.environ, "CUDA_VISIBLE_DEVICES": str(rank)}
+                    command = [*prediction, "--output", shard, "--shard-index", rank, "--num-shards", 2]
+                    jobs.append(subprocess.Popen(list(map(str, command)), env=environment))
+                while True:
+                    codes = [job.poll() for job in jobs]
+                    if any(code not in (None, 0) for code in codes):
+                        raise RuntimeError("Inference worker failed; partial shard outputs preserved")
+                    if all(code is not None for code in codes):
+                        break
+                    time.sleep(1)
+            finally:
+                for job in jobs:
+                    if job.poll() is None:
+                        job.terminate()
+                        job.wait()
+            items = load_items(root, "public_test")
+            if args.limit_predict:
+                items = items[:args.limit_predict]
+            identifiers = [item["id"] for item in items]
+            merge_jsonl(shards, identifiers, output)
+            merge_jsonl([p.with_suffix(".diagnostics.jsonl") for p in shards], identifiers,
+                        output.with_suffix(".diagnostics.jsonl"), submission=False)
     with (work / "packages.txt").open("w", encoding="utf-8") as handle:
         subprocess.run([sys.executable, "-m", "pip", "freeze"], stdout=handle, check=True)
 

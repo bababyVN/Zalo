@@ -1,5 +1,5 @@
 {
-  "sha256": "bd9befb032e0d41b10e941d2d4c8be95932b48470ae01e36799b08294fe62e79",
+  "sha256": "c954c8e563436e1718944dd9ac893cd62f5582346c4cad77b9e0e9b68c949b3d",
   "files": [
     "kaggle_pipeline.py",
     "requirements-kaggle.txt",
@@ -13,6 +13,7 @@
     "lifemate/predict.py",
     "lifemate/prepare_data.py",
     "lifemate/reference_controller.py",
+    "lifemate/sharding.py",
     "lifemate/train_lora.py",
     "lifemate/xformers_attention.py"
   ]

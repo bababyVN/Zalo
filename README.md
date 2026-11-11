@@ -82,6 +82,13 @@ dataset cache chỉ đọc. Để dự đoán sau khi train, gắn output cuối
 (chứa base weights), chạy `--mode predict --reuse-inputs --gpus 1`.
 Có thể chỉ định trực tiếp `--model-dir`, `--adapter-dir` và `--exports`.
 
+Kaggle2 T4 có thể chạy `--mode predict --reuse-inputs --gpus 2`: chia các mẫu
+thành2 nhóm độc lập, mỗi nhóm dùng cùng weights trên một GPU. Mỗi mẫu vẫn tạo
+đúng một ToolEnv; kết quả được ghép về thứ tự gốc và kiểm tra thiếu/trùng ID.
+Một worker lỗi sẽ dừng worker còn lại và giữ các shard để kiểm tra.
+Đích triển khai A30 dùng `--gpus 1`, một bản model; đây không phải ensemble.
+Phần điều phối đã qua kiểm thử CPU, chạy GPU thực tế sau khi train còn chờ xác minh.
+
 Phiên train dừng có lưu optimizer/RNG checkpoint khi hết ngân sách phiên.
 Để tiếp tục, gắn output của phiên **COMPLETE** làm Input, giữ `--reuse-inputs`
 và bỏ `--stop-after-step`. Output của phiên ERROR không gắn được làm kernel source.
