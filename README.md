@@ -92,12 +92,15 @@ Script điều phối hữu hạn dưới chạy trên máy quản lý, chỉ kh
 ```powershell
 .\.venv\Scripts\python.exe -u tools/run_kaggle_budget.py `
   --start-kernel huyle234/lifemate-qwen3-budget-04 --next-run 5 `
-  --model-source huyle234/lifemate-qwen3-budget-02 --epochs 1
+  --model-source huyle234/lifemate-qwen3-budget-02 --epochs 1 --quota-rate 1.05
 ```
 
 Nó chỉ nối phiên sau khi đã tải và kiểm tra trainer state/checkpoint, không chạy song song
 nhiều phiên. Mỗi phiên hard timeout tối đa8h; kiểm tra quota trước lần tiếp theo,
 dành ít nhất1h dự phòng và tính bảo thủ2 GPU-hours cho mỗi giờ chạy.
+Mặc định `--quota-rate 2` vẫn bảo thủ. Tài khoản hiện tại đã đo được phiên2 T4
+tiêu thụ khoảng1 giờ quota/giờ chạy; `--quota-rate 1.05` thêm5% dự phòng theo
+đơn vị quota thực tế. Mỗi lần nối phiên vẫn đọc lại quota từ Kaggle.
 Tiến độ lưu trong `.publish/kaggle-budget/controller-state.json` (không commit).
 Máy quản lý chỉ theo dõi/nối phiên, không train GPU local; cần giữ máy bật để tự nối phiên.
 Hết1 epoch thì dừng, không cố sử dụng hết30h. Các chỉ số loss chưa phải điểm thực thi

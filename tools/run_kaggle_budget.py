@@ -95,6 +95,8 @@ def main():
     parser.add_argument("--next-run", type=int, default=3)
     parser.add_argument("--max-sessions", type=int, default=4)
     parser.add_argument("--reserve-hours", type=float, default=1.0)
+    parser.add_argument("--quota-rate", type=float, default=2.0,
+                        help="Quota hours per wall hour; default2 is conservative, use measured account rate")
     parser.add_argument("--poll-seconds", type=int, default=45)
     parser.add_argument("--epochs", type=float, default=1.0,
                         help="Measured T4 throughput fits one complete epoch within 30h")
@@ -108,7 +110,8 @@ def run_controller(args):
     if not re.fullmatch(r"[A-Za-z0-9_-]+/lifemate-qwen3-budget-\d+", args.start_kernel):
         raise ValueError("Use the authorized LifeMate budget kernel")
     if (args.reserve_hours < 1 or not 1 <= args.max_sessions <= 4
-            or not 10 <= args.poll_seconds <= 60 or not 1 <= args.epochs <= 2):
+            or not 10 <= args.poll_seconds <= 60 or not 1 <= args.epochs <= 2
+            or not 1 <= args.quota_rate <= 2):
         raise ValueError("Keep >=1h quota reserve, <=4 sessions and 10-60s polling")
     owner = args.start_kernel.split("/")[0]
     if args.model_source and not re.fullmatch(re.escape(owner) + r"/lifemate-qwen3-budget-\d+", args.model_source):
@@ -161,9 +164,10 @@ def run_controller(args):
             ledger.write_text(json.dumps(report, indent=2), encoding="utf-8")
             print("TRAINING_COMPLETE", json.dumps(report), flush=True)
             return
-        # Count two GPU-hours per elapsed hour conservatively. The server hard
-        # timeout includes setup, and the train callback leaves 30min for setup/save.
-        hard_seconds = math.floor(min(8.0, (remaining - args.reserve_hours) / 2) * 3600)
+        # Rate is in the account quota's units, including setup. Keep the
+        # default conservative; a measured pair allocation can use a lower rate.
+        # The train callback leaves30min inside the server hard timeout.
+        hard_seconds = math.floor(min(8.0, (remaining - args.reserve_hours) / args.quota_rate) * 3600)
         if sessions >= args.max_sessions or hard_seconds < 3600:
             report["status"] = "stopped_with_checkpoint_at_budget_reserve"
             ledger.write_text(json.dumps(report, indent=2), encoding="utf-8")
@@ -184,7 +188,8 @@ def run_controller(args):
                 raise
         else:
             raise RuntimeError("Resume destination already exists; refusing duplicate launch: " + existing)
-        report.update(status="launching_resume", next_kernel=next_kernel, hard_timeout_seconds=hard_seconds)
+        report.update(status="launching_resume", next_kernel=next_kernel,
+                      hard_timeout_seconds=hard_seconds, quota_rate=args.quota_rate)
         ledger.write_text(json.dumps(report, indent=2), encoding="utf-8")
         pushed = cli("kernels", "push", "-p", directory, "--accelerator", "NvidiaTeslaT4",
                      "--timeout", hard_seconds)
