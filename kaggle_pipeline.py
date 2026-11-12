@@ -129,6 +129,9 @@ def main():
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--asr-views", action="store_true")
     parser.add_argument("--limit-predict", type=int, default=0)
+    parser.add_argument("--predict-split", choices=["train", "public_test"], default="public_test")
+    parser.add_argument("--predict-ids", type=Path, help="JSON episode IDs for held-out evaluation")
+    parser.add_argument("--holdout-size", type=int, default=0, help="Generate a stratified train holdout selection")
     parser.add_argument("--gpus", type=int, choices=[1, 2], default=1)
     parser.add_argument("--time-budget-hours", type=float, default=0)
     parser.add_argument("--model-dir", type=Path)
@@ -221,22 +224,46 @@ def main():
         if not exports.is_file():
             raise FileNotFoundError("Attach prepared/result_exports.json from training or pass --exports")
         # Setup download happens before inference; no inference API is called.
-        asr = ensure_asr(work)
-        run(sys.executable, "-m", "lifemate.asr_cache", "--root", root, "--split", "public_test",
-            "--model", asr, "--output", asr_cache)
+        from lifemate.sharding import select_items
+        from lifemate.data import partition, read_json
+        if args.holdout_size:
+            if args.predict_split != "train" or args.predict_ids:
+                raise ValueError("Use holdout-size with train split and no explicit predict-ids")
+            from tools.prepare_holdout_eval import prepare
+            prepare(root, work / "evaluation", args.holdout_size)
+            args.predict_ids = work / "evaluation" / "diagnostic_ids.json"
+        selected = select_items(load_items(root, args.predict_split),
+                                read_json(args.predict_ids) if args.predict_ids else None,
+                                args.limit_predict)
+        if args.predict_split == "train":
+            _, valid = partition(load_items(root, "train"))
+            if not args.predict_ids or not set(read_json(args.predict_ids)) <= {i["id"] for i in valid}:
+                raise ValueError("Train evaluation requires explicit held-out episode IDs")
+        cache = asr_cache
+        if args.predict_split == "train" and args.reuse_inputs:
+            cache = train_asr_json.parent
+        if not all((cache / f"{args.predict_split}_{suffix}.json").is_file()
+                   for suffix in ("asr", "asr_seconds")):
+            cache = asr_cache
+            asr = ensure_asr(work)
+            run(sys.executable, "-m", "lifemate.asr_cache", "--root", root, "--split", args.predict_split,
+                "--model", asr, "--output", cache)
         prediction = [sys.executable, "-m", "lifemate.predict", "--root", root,
+            "--split", args.predict_split,
             "--model", model, "--adapter", adapter,
-            "--asr-cache", asr_cache / "public_test_asr.json",
-            "--asr-seconds", asr_cache / "public_test_asr_seconds.json",
+            "--asr-cache", cache / f"{args.predict_split}_asr.json",
+            "--asr-seconds", cache / f"{args.predict_split}_asr_seconds.json",
             "--exports", exports,
             "--limit", args.limit_predict]
-        output = work / "result" / "submission.jsonl"
+        if args.predict_ids:
+            prediction += ["--ids-file", args.predict_ids]
+        output = work / "result" / ("holdout.jsonl" if args.predict_split == "train" else "submission.jsonl")
         if args.gpus == 1:
             run(*prediction, "--output", output)
         else:
             from lifemate.sharding import merge_jsonl
             output.parent.mkdir(parents=True, exist_ok=True)
-            shards = [output.with_name(f"submission.rank{rank}.jsonl") for rank in range(2)]
+            shards = [output.with_name(f"{output.stem}.rank{rank}.jsonl") for rank in range(2)]
             jobs = []
             try:
                 for rank, shard in enumerate(shards):
@@ -255,10 +282,7 @@ def main():
                     if job.poll() is None:
                         job.terminate()
                         job.wait()
-            items = load_items(root, "public_test")
-            if args.limit_predict:
-                items = items[:args.limit_predict]
-            identifiers = [item["id"] for item in items]
+            identifiers = [item["id"] for item in selected]
             merge_jsonl(shards, identifiers, output)
             merge_jsonl([p.with_suffix(".diagnostics.jsonl") for p in shards], identifiers,
                         output.with_suffix(".diagnostics.jsonl"), submission=False)

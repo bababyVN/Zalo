@@ -1,11 +1,11 @@
 {
-  "README.md": "570c063be9dcec305652dde843c519d400fa47c0f52aec892f46413d0313c89b",
+  "README.md": "034dd5bf498f3f09f90ca022b8a76535c9e9d91d9b29e76e701937c9406f4657",
   ".gitignore": "3edd5a4fd4f4fd504b1641cea396c3fa89942318c5da26d9c0ffe8d9ad61e244",
-  "kaggle_pipeline.py": "e888c2324381bf8cc7b2ed9d20dcce56f3d5509edc971970cd51fa1a71492a04",
+  "kaggle_pipeline.py": "44893a83ae5953cb2cc222fe5a9a9f712cfff2ea3d054522a5931b0c6c098a2d",
   "requirements-kaggle.txt": "80ce97df4d42dfa959ba36607214ca02b6824f4b9e474cd70bf01dfe4b9d79df",
   "requirements-publish.txt": "4b393e7f96215654787e296d0143b00c159fa22f9696a967907a75a57a609c72",
   "login_kaggle.cmd": "714cfa8329b54c82039c814382770041711b9b00733974b99e7d72f086c3af9f",
-  "tools/build_kaggle.py": "af496ccb7a140677609648cb64798d0e14242ed1c113dac2d8d972dc477baa59",
+  "tools/build_kaggle.py": "91178a06f0327daa1a888597ebe4ee4ddceb048b049ea26a18cde5f9c568002b",
   "tools/kaggle_cli.py": "162899e97ff6d652b15cd91b6b44198a49c4f3b29c6032f646b4313cadff1412",
   "tools/kaggle_status.py": "ee29aa4ad551daed1769d6e7385f64469c0bd4202df6e706913fd71582a221ea",
   "tools/materialize_data.py": "22950b5a15b193c06ac164e06b84552055889b36c9d12658a063681b7bd309ef",
@@ -17,7 +17,7 @@
   "lifemate/data.py": "edd683b125f77cb6e20543c2705fbc77ab5302aa4e63e8bb68d565934c19bd7b",
   "lifemate/loss.py": "7cab1d655bffb696c6c0fc370570783b797115434ae6782b4962d709dcf2bb65",
   "lifemate/optimizer_state.py": "9f6736921646cb9e0e6418e1513f057dea9bde488e42cd26157c2491eb3b5ae8",
-  "lifemate/predict.py": "4b4c732d852db10509775285ec13e2a4707b42ea6f55eaf87b6d65669a9550ac",
+  "lifemate/predict.py": "4c7ffdc3b6f1d79ecab07cf70165c1aa8f188c42d9b28ec421d628285ec1e553",
   "lifemate/prepare_data.py": "0400abb694bd7a0970fed2e33c3fc1cae8029109467fe3553fbc4da7fdf6a1a9",
   "lifemate/reference_controller.py": "818fb14f442eaa8e2b02e7deb308893545fc2d4cc481cac5531c6fd658daf43e",
   "lifemate/test_data_pipeline.py": "f9fa4aa234394b9155467451ab96edca6ae670261393144fbf03aca8423bb75b",
@@ -27,6 +27,7 @@
   "lifemate/xformers_attention.py": "b312b34627e0c5204dccd90af63ffb65af3c973a5143309b7c9feefeeccffc06",
   "lifemate/PROPOSAL.md": "684ef941ed47d6b52d6036309339b8d2c9ee3d96a03ca0b06864ce5e7d1671a8",
   "tools/report_kaggle.py": "17d1772f654e1d77931229e83cb28007f7f76228692c662b36a56beca7752feb",
-  "lifemate/sharding.py": "8b8bfbbe7d87dfaaa82a0a0c8166b084070153a4b9432ca48022aab83527c7e7",
-  "lifemate/test_sharding.py": "d3d4474c1589a8675ad90fe4af7ee0edea4af927942dd3f5049d143af7de22e0"
+  "lifemate/sharding.py": "daf385e58088a520154b5307640fccf750b928555bb4e18c21c783db4ef2c447",
+  "lifemate/test_sharding.py": "0a42876b912a5fdbecb2c53d065223c31735db18d576a72893c451c702ceda0c",
+  "tools/prepare_holdout_eval.py": "bdca28b6cea5f12584ada4ae64e8f9d43541312679bd893adcabfd318cb9e215"
 }

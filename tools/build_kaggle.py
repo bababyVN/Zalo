@@ -10,7 +10,7 @@ from pathlib import Path
 
 def source_files(root):
     paths = [root / "kaggle_pipeline.py", root / "requirements-kaggle.txt",
-             root / "tools" / "materialize_data.py"]
+             root / "tools" / "materialize_data.py", root / "tools" / "prepare_holdout_eval.py"]
     paths += sorted(p for p in (root / "lifemate").glob("*.py") if not p.name.startswith("test_"))
     return paths
 

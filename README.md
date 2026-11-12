@@ -172,6 +172,22 @@ trong `.publish/kaggle-auth` đã được gitignore. Không gửi verification 
 
 ## Kiểm thử và phương án chi tiết
 
+Đánh giá theo episode dùng đúng holdout seed42 đã tách khi train (342 episode).
+Trên Kaggle, gắn kernel checkpoint đã COMPLETE, kernel base weights và hai dataset
+private, sau đó dùng các đối số sau cho `kaggle_pipeline.py`:
+
+```bash
+python kaggle_pipeline.py --mode predict --reuse-inputs --gpus 2 \
+  --predict-split train --holdout-size 64
+```
+
+Lệnh tạo tập chẩn đoán phân tầng 64 episode trong thư mục `evaluation`, rồi ghi
+`result/holdout.jsonl` và chẩn đoán riêng. Có thể dùng `--holdout-size 342` để chạy
+toàn bộ holdout, hoặc `--predict-ids /path/to/validation_ids.json`. Script từ chối
+ID trùng, ID không tồn tại và mẫu thuộc tập train. Mặc định vẫn predict public_test.
+Các kết quả này chưa phải điểm thi: cần scorer đã xác minh để chấm trạng thái cuối.
+Loss validation không quy đổi thành điểm /100; mục tiêu 80+ chưa được chứng minh.
+
 ```bash
 python -m unittest discover -s lifemate -p 'test_*.py' -v
 python -m compileall -q lifemate tools kaggle_pipeline.py

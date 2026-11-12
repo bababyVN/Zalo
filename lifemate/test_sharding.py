@@ -2,10 +2,22 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from lifemate.sharding import shard_items, merge_jsonl
+from lifemate.sharding import select_items, shard_items, merge_jsonl
 
 
 class InferenceShardingTests(unittest.TestCase):
+    def test_episode_selection_precedes_global_limit_and_shards(self):
+        items = [{"id": str(i)} for i in range(12)]
+        chosen = select_items(items, ["9", "3", "5", "7"], 3)
+        self.assertEqual([i["id"] for i in chosen], ["3", "5", "7"])
+        parts = [shard_items(chosen, rank, 2) for rank in range(2)]
+        self.assertEqual({i["id"] for part in parts for i in part}, {"3", "5", "7"})
+        for ids in (["unknown"], ["3", "3"], [], "3", [3]):
+            with self.assertRaises(ValueError):
+                select_items(items, ids)
+        with self.assertRaises(ValueError):
+            select_items(items, limit=-1)
+
     def test_two_workers_cover634_samples_once(self):
         items = list(range(634))
         left, right = shard_items(items, 0, 2), shard_items(items, 1, 2)

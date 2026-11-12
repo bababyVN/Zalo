@@ -3,6 +3,22 @@ import json
 from pathlib import Path
 
 
+def select_items(items, ids=None, limit=0):
+    """Validate an explicit episode selection before limiting or sharding."""
+    if limit < 0:
+        raise ValueError("Prediction limit cannot be negative")
+    if ids is not None:
+        if not isinstance(ids, list) or not ids or any(not isinstance(i, str) for i in ids):
+            raise ValueError("Episode IDs must be a nonempty list of strings")
+        wanted = set(ids)
+        if len(wanted) != len(ids):
+            raise ValueError("Duplicate requested episode ID")
+        items = [item for item in items if item["id"] in wanted]
+        if {item["id"] for item in items} != wanted:
+            raise ValueError("Unknown requested episode ID")
+    return items[:limit] if limit else items
+
+
 def shard_items(items, index=0, count=1):
     if count not in (1, 2) or not 0 <= index < count:
         raise ValueError("Use one or two disjoint inference shards")

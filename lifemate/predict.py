@@ -119,12 +119,18 @@ def predict(args):
     texts = read_json(args.asr_cache)
     timings = read_json(args.asr_seconds)
     exports = read_json(args.exports)
-    policy = LocalPolicy(str(args.model), str(args.adapter))
     items = load_items(root, args.split)
-    if args.limit:
-        items = items[:args.limit]
-    from .sharding import shard_items
+    from .sharding import select_items, shard_items
+    ids_path = getattr(args, "ids_file", None)
+    ids = read_json(ids_path) if ids_path else None
+    items = select_items(items, ids, args.limit)
+    if args.split == "train":
+        from .data import partition
+        _, valid = partition(load_items(root, "train"))
+        if ids is None or not set(ids) <= {i["id"] for i in valid}:
+            raise ValueError("Train evaluation requires explicit held-out episode IDs")
     items = shard_items(items, getattr(args, "shard_index", 0), getattr(args, "num_shards", 1))
+    policy = LocalPolicy(str(args.model), str(args.adapter))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     diagnostics = args.output.with_suffix(".diagnostics.jsonl")
     with args.output.open("w", encoding="utf-8") as fout, diagnostics.open("w", encoding="utf-8") as log:
@@ -169,6 +175,7 @@ if __name__ == "__main__":
     parser.add_argument("--exports", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--ids-file", type=Path, help="Explicit episode IDs; mandatory for train holdout evaluation")
     parser.add_argument("--seconds", type=float, default=26)
     parser.add_argument("--shard-index", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=1)
