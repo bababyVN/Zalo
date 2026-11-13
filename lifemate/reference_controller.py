@@ -19,6 +19,10 @@ from typing import Any, Callable, Mapping
 ASK = "sys.ask_missing_info"
 
 
+class TokenBudgetExceeded(TimeoutError):
+    """Output-token budget exhausted, distinct from a wall-clock deadline."""
+
+
 def canonical(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True,
                       separators=(",", ":"), allow_nan=False)
@@ -264,6 +268,9 @@ class Controller:
                 if not isinstance(arguments, dict):
                     raise ValueError("arguments must be an object")
                 signature = canonical({"name": name, "arguments": arguments})
+            except TokenBudgetExceeded:
+                stop_reason = "token_budget"
+                break
             except TimeoutError:
                 stop_reason = "deadline"
                 break

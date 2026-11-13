@@ -1,7 +1,7 @@
 FROM nvidia/cuda:13.2.0-cudnn-devel-ubuntu22.04
 ENV PYTHONUNBUFFERED=1 PYTHONHASHSEED=42 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
     USE_TF=0 USE_FLAX=0 TOKENIZERS_PARALLELISM=false HF_HUB_DISABLE_TELEMETRY=1
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 python3-pip ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 python3-pip python3-dev ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /code
 COPY requirements-kaggle.txt /code/requirements.txt
 # CUDA12.8 PyTorch supports Blackwell/RTX5090; the host driver also supports it.

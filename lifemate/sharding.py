@@ -3,6 +3,23 @@ import json
 from pathlib import Path
 
 
+def completed_ids(path, expected_ids):
+    """Strict append-only resume: a malformed/incomplete row is never replayed."""
+    path = Path(path)
+    if not path.is_file():
+        return set()
+    expected, done = set(expected_ids), set()
+    with path.open(encoding='utf-8') as source:
+        for line in source:
+            row = json.loads(line)
+            if (set(row) != {'id', 'tool_calls', 'state_hash'} or row['id'] not in expected
+                    or row['id'] in done or not isinstance(row['tool_calls'], list)
+                    or not isinstance(row['state_hash'], str) or not row['state_hash']):
+                raise ValueError('Invalid existing output; refusing to replay or overwrite it')
+            done.add(row['id'])
+    return done
+
+
 def select_items(items, ids=None, limit=0):
     """Validate an explicit episode selection before limiting or sharding."""
     if limit < 0:

@@ -4,7 +4,7 @@ import unittest
 
 from budget_audit import audit
 from reference_controller import (
-    ASK, Controller, Limits, canonical, compact_catalog, decision_schema, infer, select_tools,
+    ASK, Controller, Limits, TokenBudgetExceeded, canonical, compact_catalog, decision_schema, infer, select_tools,
 )
 
 
@@ -112,6 +112,14 @@ class ControllerTests(unittest.TestCase):
         result = controller.run(env, self.item, "fixture", must_not_decode)
         self.assertEqual(result["stop_reason"], "deadline")
         self.assertEqual(result["tool_calls"], [])
+
+    def test_token_budget_is_not_reported_as_wall_clock_timeout(self):
+        env = FakeEnv(self.tools)
+        controller = Controller(self.tools, result_exports={}, ask_audit=lambda *a: False)
+        def exhausted(*args): raise TokenBudgetExceeded('fixture token limit')
+        result = controller.run(env, self.item, 'fixture', exhausted)
+        self.assertEqual(result['stop_reason'], 'token_budget')
+        self.assertEqual(result['tool_calls'], [])
 
     def test_runner_creates_one_environment_and_emits_only_submission_fields(self):
         created = []

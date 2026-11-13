@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from .data import catalog_path, load_items, make_messages, read_json, visible_history
-from .reference_controller import Controller, Limits, canonical
+from .reference_controller import Controller, Limits, canonical, TokenBudgetExceeded
 
 
 def unique_object(pairs):
@@ -46,6 +46,7 @@ class LocalPolicy:
                 bnb_4bit_compute_dtype=dtype))
         self.model = PeftModel.from_pretrained(base, adapter_path, local_files_only=True).eval()
         self.remaining = 1024
+        self.metrics = []
         from lmformatenforcer.integrations.transformers import build_token_enforcer_tokenizer_data
         self.tokenizer_data = build_token_enforcer_tokenizer_data(self.tokenizer)
 
@@ -55,10 +56,14 @@ class LocalPolicy:
         from transformers import StoppingCriteria, StoppingCriteriaList
         from lmformatenforcer import JsonSchemaParser
         from lmformatenforcer.integrations.transformers import build_transformers_prefix_allowed_tokens_fn
-        if self.remaining <= 0 or time.monotonic() >= deadline:
-            raise TimeoutError("sample token/time budget")
+        if self.remaining <= 0:
+            raise TokenBudgetExceeded("sample output-token budget")
+        if time.monotonic() >= deadline:
+            raise TimeoutError("sample wall-clock budget")
+        tokenize_started = time.monotonic()
         ids = self.tokenizer.apply_chat_template(make_messages(view), tokenize=True,
               add_generation_prompt=True, return_tensors="pt").to(self.model.device)
+        tokenize_seconds = time.monotonic()-tokenize_started
         max_new = min(256, self.remaining)
         if ids.shape[-1] + max_new > 16384:
             raise ValueError("Prompt exceeds the 16K context cap; no silent truncation")
@@ -68,6 +73,7 @@ class LocalPolicy:
         class Deadline(StoppingCriteria):
             def __call__(self, input_ids, scores, **kwargs):
                 return time.monotonic() >= deadline
+        generate_started = time.monotonic()
         with torch.inference_mode():
             output = self.model.generate(
                 ids, attention_mask=torch.ones_like(ids), do_sample=False,
@@ -78,6 +84,9 @@ class LocalPolicy:
                 stopping_criteria=StoppingCriteriaList([Deadline()]))
         tokens = output[0, ids.shape[-1]:]
         self.remaining -= len(tokens)
+        self.metrics.append({"prompt_tokens": int(ids.shape[-1]), "output_tokens": len(tokens),
+            "tokenize_seconds": tokenize_seconds,
+            "generate_seconds": time.monotonic()-generate_started})
         if time.monotonic() >= deadline:
             raise TimeoutError("generation exceeded sample budget")
         text = self.tokenizer.decode(tokens, skip_special_tokens=True)
@@ -123,7 +132,7 @@ def predict(args):
     timings = read_json(args.asr_seconds)
     exports = read_json(args.exports)
     items = load_items(root, args.split)
-    from .sharding import select_items, shard_items
+    from .sharding import select_items, shard_items, completed_ids
     ids_path = getattr(args, "ids_file", None)
     ids = read_json(ids_path) if ids_path else None
     items = select_items(items, ids, args.limit)
@@ -133,15 +142,27 @@ def predict(args):
         if ids is None or not set(ids) <= {i["id"] for i in valid}:
             raise ValueError("Train evaluation requires explicit held-out episode IDs")
     items = shard_items(items, getattr(args, "shard_index", 0), getattr(args, "num_shards", 1))
+    resume_output = getattr(args, "resume_output", False)
+    if resume_output:
+        done = completed_ids(args.output, [item['id'] for item in items])
+        items = [item for item in items if item['id'] not in done]
+        print(f'RESUME_OUTPUT preserved={len(done)} remaining={len(items)}', flush=True)
+    elif args.output.is_file() and args.output.stat().st_size:
+        raise FileExistsError('Existing predictions are protected; use --resume-output or a new output path')
+    if not items:
+        print('All requested episodes already have saved results.', flush=True)
+        return
     policy = LocalPolicy(str(args.model), str(args.adapter))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     diagnostics = args.output.with_suffix(".diagnostics.jsonl")
-    with args.output.open("w", encoding="utf-8") as fout, diagnostics.open("w", encoding="utf-8") as log:
+    mode = 'a' if resume_output else 'w'
+    with args.output.open(mode, encoding="utf-8") as fout, diagnostics.open(mode, encoding="utf-8") as log:
         for index, raw in enumerate(items):
             # Never consume test audio_text/labels, even if accidentally present.
             item = {key: raw[key] for key in ("id", "audio", "context", "history")}
             audio_paths = [str(item["audio"])] + [str(t["audio"]) for t in item["history"]
                            if t.get("role") == "user" and t.get("audio")]
+            audio_paths = list(dict.fromkeys(audio_paths))
             for path in audio_paths:
                 if path not in texts or path not in timings:
                     raise ValueError(f"ASR cache missing {path}")
@@ -151,19 +172,32 @@ def predict(args):
             controller = Controller(tools, result_exports=exports,
                 ask_audit=basic_ask_audit(tools), limits=Limits(seconds=args.seconds))
             policy.remaining = 1024
+            policy.metrics = []
             asr_seconds = sum(timings[p] for p in audio_paths)
             started = time.monotonic()
             env = ToolEnv(args.split, item["id"], root=root)  # ONE, no reset/replay.
-            result = controller.run(env, item, transcript, policy,
-                                    sample_started=started-asr_seconds)
+            failure = None
+            try:
+                result = controller.run(env, item, transcript, policy,
+                                        sample_started=started-asr_seconds)
+            except Exception as exc:
+                # Keep every call/hash before stopping; do not replay a failed sample.
+                failure = exc
+                result = {'id': item['id'], 'tool_calls': env.get_tool_calls(),
+                          'state_hash': env.get_state_hash(), 'stop_reason': 'inference_error'}
             record = {k: result[k] for k in ("id", "tool_calls", "state_hash")}
             fout.write(json.dumps(record, ensure_ascii=False) + "\n")
             fout.flush()
             log.write(json.dumps({"id": item["id"], "stop_reason": result["stop_reason"],
                       "compute_seconds_including_cached_asr": time.monotonic()-started+asr_seconds,
+                      "asr_seconds": asr_seconds, "generated_tokens": 1024-policy.remaining,
+                      "policy_steps": policy.metrics,
+                      "error_type": type(failure).__name__ if failure else None,
                       "call_count": len(result["tool_calls"])}) + "\n")
             log.flush()
             print(f"PREDICT {index+1}/{len(items)} {item['id']} {result['stop_reason']}", flush=True)
+            if failure is not None:
+                raise RuntimeError(f'Inference stopped after preserving {item["id"]}; no replay') from failure
     print(f"Saved {args.output}")
 
 
@@ -182,4 +216,5 @@ if __name__ == "__main__":
     parser.add_argument("--seconds", type=float, default=26)
     parser.add_argument("--shard-index", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=1)
+    parser.add_argument("--resume-output", action="store_true", help="Append only unsaved IDs; never overwrite/replay existing results")
     predict(parser.parse_args())

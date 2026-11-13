@@ -9,7 +9,7 @@ build, chạy thử offline, xuất bằng docker save và nén thành .tar.gz k
 Chạy trong thư mục gói nguồn, trên Docker Linux đang hoạt động:
 
 ```bash
-docker build -f docker/Dockerfile -t zac2026-lifemate:v1 .
+docker build -f docker/Dockerfile -t zac2026-lifemate:v2 .
 ```
 
 Build cần Internet để cài thư viện và tải các revision model đã cố định trong
@@ -23,7 +23,7 @@ image được sử dụng trực tiếp cùng adapter cho inference.
 ```bash
 docker run --rm --gpus '"device=0"' --network none \
   -v /absolute/data:/data:ro -v /absolute/result:/result \
-  zac2026-lifemate:v1 /bin/bash /code/predict.sh
+  zac2026-lifemate:v2 /bin/bash /code/predict.sh
 ```
 
 Mount thư mục chứa private_test/ hoặc public_test/ ở /data. Mỗi mẫu dùng đúng
@@ -35,7 +35,7 @@ Kaggle dùng3 trường gốc theo mô tả public submission.
 ```bash
 docker run --rm --gpus '"device=0"' -p 9777:9777 \
   -v /absolute/data:/data:ro -v /absolute/result:/result \
-  zac2026-lifemate:v1 /bin/bash /code/start_jupyter.sh
+  zac2026-lifemate:v2 /bin/bash /code/start_jupyter.sh
 ```
 
 Mở notebook /code/predict_notebook.ipynb, Run All. Token notebook theo hướng dẫn
@@ -45,9 +45,9 @@ Chạy notebook ở một container mới; không chạy đồng thời với pr
 ## Xuất file nộp
 
 ```bash
-docker save zac2026-lifemate:v1 | gzip > zac2026_lifemate.tar.gz
-md5sum zac2026_lifemate.tar.gz > zac2026_lifemate.tar.gz.md5
-docker load -i zac2026_lifemate.tar.gz
+docker save zac2026-lifemate:v2 | gzip > zac2026_lifemate_v2.tar.gz
+md5sum zac2026_lifemate_v2.tar.gz > zac2026_lifemate_v2.tar.gz.md5
+docker load -i zac2026_lifemate_v2.tar.gz
 ```
 
 Sau khi kiểm tra load và chạy lại thành công, upload .tar.gz lên Google Drive,
@@ -64,3 +64,7 @@ Deadline26giây trong code là kiểm soát hợp tác: một lần ASR/generati
 vượt deadline trước khi trả quyền điều khiển. Không coi đây là đảm bảo30giây.
 Chưa có điểm thi và không cam kết80+. Cần so sánh kết quả notebook/predict và
 chốt toàn bộ gói trước deadline16/11/2026 23:59 GMT+7.
+
+Image v2 bổ sung python3-dev cho Triton/NF4 trên GPU. Archive v1 đã gửi trước đó
+thiếu Python.h và không nên dùng để nộp. NF4 đã chạy thử trên RTX3070;
+JSONL local và phép đo RTX5090 vẫn cần được phân biệt rõ.

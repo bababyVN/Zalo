@@ -2,10 +2,22 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from lifemate.sharding import select_items, shard_items, merge_jsonl
+from lifemate.sharding import completed_ids, select_items, shard_items, merge_jsonl
 
 
 class InferenceShardingTests(unittest.TestCase):
+    def test_resume_rejects_duplicate_unknown_and_truncated_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'result.jsonl'
+            row = {'id': 'a', 'tool_calls': [], 'state_hash': 'saved-hash'}
+            self.assertEqual(completed_ids(path, ['a', 'b']), set())
+            path.write_text(json.dumps(row)+'\n', encoding='utf-8')
+            self.assertEqual(completed_ids(path, ['a', 'b']), {'a'})
+            for text in (json.dumps(row)+'\n'+json.dumps(row)+'\n', '{"id":',
+                         json.dumps({**row, 'id': 'unknown'})+'\n'):
+                path.write_text(text, encoding='utf-8')
+                with self.assertRaises(ValueError): completed_ids(path, ['a', 'b'])
+
     def test_episode_selection_precedes_global_limit_and_shards(self):
         items = [{"id": str(i)} for i in range(12)]
         chosen = select_items(items, ["9", "3", "5", "7"], 3)

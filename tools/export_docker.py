@@ -31,7 +31,7 @@ def compress_archive(source, destination):
                 break
 
 
-def export(image, directory, config):
+def export(image, directory, config, archive_name='zac2026_lifemate_v2.tar.gz'):
     directory.mkdir(parents=True, exist_ok=True)
     docker = ['docker', '--config', str(config)]
     def run(*args):
@@ -52,7 +52,9 @@ print('OFFLINE_ASSET_IMPORT_CHECK_OK')
     run('run', '--rm', '--network', 'none', image, '/bin/bash', '-c',
         'set -e; bash -n /code/predict.sh; bash -n /code/start_jupyter.sh; '
         'bash /code/predict.sh --help; python3 -c ' + shlex.quote(check_code))
-    archive = directory/'zac2026_lifemate.tar.gz'
+    if Path(archive_name).name != archive_name or not archive_name.endswith('.tar.gz'):
+        raise ValueError('Choose a .tar.gz filename, without directories')
+    archive = directory/archive_name
     partial = archive.with_name(archive.name+'.partial')
     # Stream binary tar straight into gzip: no second full-size tar on C:.
     process = subprocess.Popen([*docker, 'image', 'save', '--platform', 'linux/amd64', image],
@@ -82,14 +84,21 @@ print('OFFLINE_ASSET_IMPORT_CHECK_OK')
         **hashes, 'offline_asset_import_check': True, 'archive_load_check': True,
         'gpu_inference_tested': False, 'rtx5090_latency_tested': False,
         'official_score': None, 'uploaded_to_drive': False}
+    local_report = directory/'local/submission-validation.json'
+    if local_report.is_file():
+        measured = json.loads(local_report.read_text(encoding='utf-8'))
+        report['staged_local_gpu_inference_tested'] = measured.get('complete', False) and measured.get('rows') == 634
+        report['local_validation_report'] = str(local_report.resolve())
     (directory/'docker-export-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    archive.with_name(archive.name+'.report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report), flush=True)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--image', default='zac2026-lifemate:v1')
+    parser.add_argument('--image', default='zac2026-lifemate:v2')
     parser.add_argument('--output', type=Path, default=Path('output/submission'))
     parser.add_argument('--config', type=Path, default=Path('.publish/docker-config'))
+    parser.add_argument('--archive-name', default='zac2026_lifemate_v2.tar.gz')
     args = parser.parse_args()
-    export(args.image, args.output.resolve(), args.config.resolve())
+    export(args.image, args.output.resolve(), args.config.resolve(), args.archive_name)
