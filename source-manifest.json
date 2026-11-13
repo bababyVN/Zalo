@@ -40,5 +40,8 @@
   "docker/predict_notebook.ipynb": "cc0bff2f9153d4d952dbbff6880be4cfe900c1f25ff74fd994225f2d86595ad2",
   "docker/README.md": "dd9c98a3a8de5d9ce77dee76c573ab63c74c432cfb15442e5da44bc5be77d836",
   "docker/start_jupyter.sh": "6d3a3541a7c2a98862f3ff53b159502b85e6d18bfe178722beeac99194141214",
-  "docker/TRAINING_README.md": "7640b96aa490428d537ca880ee0a91f9a7a4da892c8a5a0adb83a3f70236edcc"
+  "docker/TRAINING_README.md": "7640b96aa490428d537ca880ee0a91f9a7a4da892c8a5a0adb83a3f70236edcc",
+  "tools/export_docker.py": "23e8ae46fd44b912268498b72c6782a1e454f39c022ccf8c5d5a035fd320cace",
+  "tools/validate_submission.py": "5f101c41c934aa14fe4fbfb37807499f8bbf8480d3620e65d9c28952904b7fc2",
+  "lifemate/test_submission.py": "21d2dcf6646b4638e14808883ec50e9e9ce867bcc097b0e08717c9226e49837b"
 }
