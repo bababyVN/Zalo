@@ -28,6 +28,9 @@ def unique_object(pairs):
 class LocalPolicy:
     def __init__(self, model_path, adapter_path):
         import torch
+        # Two independent workers share the Kaggle CPU allocation. Avoid
+        # oversubscribed CPU quantization while loading the four-bit model.
+        torch.set_num_threads(4)
         from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed
         from peft import PeftModel
         set_seed(42)

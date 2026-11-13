@@ -17,7 +17,7 @@
   "lifemate/data.py": "edd683b125f77cb6e20543c2705fbc77ab5302aa4e63e8bb68d565934c19bd7b",
   "lifemate/loss.py": "7cab1d655bffb696c6c0fc370570783b797115434ae6782b4962d709dcf2bb65",
   "lifemate/optimizer_state.py": "9f6736921646cb9e0e6418e1513f057dea9bde488e42cd26157c2491eb3b5ae8",
-  "lifemate/predict.py": "4c7ffdc3b6f1d79ecab07cf70165c1aa8f188c42d9b28ec421d628285ec1e553",
+  "lifemate/predict.py": "68706ee31f19003832d3d1bedf51332b8aa5aa592d5961d609b4ba42b7397aba",
   "lifemate/prepare_data.py": "0400abb694bd7a0970fed2e33c3fc1cae8029109467fe3553fbc4da7fdf6a1a9",
   "lifemate/reference_controller.py": "818fb14f442eaa8e2b02e7deb308893545fc2d4cc481cac5531c6fd658daf43e",
   "lifemate/test_data_pipeline.py": "f9fa4aa234394b9155467451ab96edca6ae670261393144fbf03aca8423bb75b",
@@ -29,5 +29,16 @@
   "tools/report_kaggle.py": "17d1772f654e1d77931229e83cb28007f7f76228692c662b36a56beca7752feb",
   "lifemate/sharding.py": "daf385e58088a520154b5307640fccf750b928555bb4e18c21c783db4ef2c447",
   "lifemate/test_sharding.py": "0a42876b912a5fdbecb2c53d065223c31735db18d576a72893c451c702ceda0c",
-  "tools/prepare_holdout_eval.py": "bdca28b6cea5f12584ada4ae64e8f9d43541312679bd893adcabfd318cb9e215"
+  "tools/prepare_holdout_eval.py": "bdca28b6cea5f12584ada4ae64e8f9d43541312679bd893adcabfd318cb9e215",
+  "lifemate/offline_infer.py": "199e6da07665aab42cea24e84031997f424681685ea92fa1de1aa2cf1b5d1d0e",
+  "lifemate/test_offline_infer.py": "c69e3eafd11eca32bd88600f12c87e11cc2d6a3dc19ad1556625adcc9b42bb10",
+  "tools/package_docker.py": "6cf9a9f90cf5b5278cf973d9dff2dcd44801a7f3606ca81b55e37b9ae227522b",
+  "docker/Dockerfile": "87f748da4101f0c3650b1ad62a43727d176f10269d748ed90eab8fe41545d8d9",
+  "docker/fetch_models.py": "63d9bf2cf6dd20471c69a2a4ebf3944a0237ac8908ebab4c8a791d688420fe0a",
+  "docker/model-revisions.json": "e2140d42885c8a4eb246b84d93f88659ed8f842d774fb2f5af1c01583a291459",
+  "docker/predict.sh": "f91d5e1e03d6f3b7e0f921fda93257d7492bd51ccfcf4eaf51fbb2a75a11e290",
+  "docker/predict_notebook.ipynb": "cc0bff2f9153d4d952dbbff6880be4cfe900c1f25ff74fd994225f2d86595ad2",
+  "docker/README.md": "dd9c98a3a8de5d9ce77dee76c573ab63c74c432cfb15442e5da44bc5be77d836",
+  "docker/start_jupyter.sh": "6d3a3541a7c2a98862f3ff53b159502b85e6d18bfe178722beeac99194141214",
+  "docker/TRAINING_README.md": "7640b96aa490428d537ca880ee0a91f9a7a4da892c8a5a0adb83a3f70236edcc"
 }
