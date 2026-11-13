@@ -40,7 +40,7 @@ class LocalPolicy:
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
         base = AutoModelForCausalLM.from_pretrained(
             model_path, local_files_only=True, torch_dtype=dtype,
-            device_map={"": 0}, attn_implementation="eager",
+            device_map={"": 0}, attn_implementation="sdpa",
             quantization_config=BitsAndBytesConfig(load_in_4bit=True,
                 bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
                 bnb_4bit_compute_dtype=dtype))

@@ -5,7 +5,30 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import shlex
 import subprocess
+from contextlib import nullcontext
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+
+
+def compress_archive(source, destination):
+    """Bounded parallel gzip members; Docker load verifies the final stream."""
+    pending = deque()
+    completed = 0
+    input_context = nullcontext(source) if hasattr(source, 'read') else Path(source).open('rb')
+    with input_context as fin, Path(destination).open('wb') as fout, ThreadPoolExecutor(max_workers=4) as pool:
+        while True:
+            block = fin.read(16*1024*1024)
+            if block:
+                pending.append(pool.submit(gzip.compress, block, compresslevel=1, mtime=0))
+            if len(pending) >= 4 or (not block and pending):
+                fout.write(pending.popleft().result())
+                completed += 1
+                if completed % 128 == 0:
+                    print('GZIP_INPUT_GIB', completed/64, flush=True)
+            if not block and not pending:
+                break
 
 
 def export(image, directory, config):
@@ -14,29 +37,44 @@ def export(image, directory, config):
     def run(*args):
         subprocess.run([*docker, *map(str, args)], check=True)
     # No GPU samples or ToolEnv instances are created by this smoke check.
+    check_code = '''import torch, transformers, peft, ctranslate2, faster_whisper, json
+from pathlib import Path
+assert Path('/models/llm/model.safetensors.index.json').is_file()
+assert Path('/models/asr/model.bin').is_file()
+assert Path('/models/adapter/adapter_model.safetensors').is_file()
+assert 'attn_implementation="sdpa"' in Path('/code/lifemate/predict.py').read_text()
+n = json.loads(Path('/code/predict_notebook.ipynb').read_text())
+for cell in n['cells']:
+    if cell['cell_type'] == 'code':
+        compile(''.join(cell['source']), 'notebook', 'exec')
+print('OFFLINE_ASSET_IMPORT_CHECK_OK')
+'''
     run('run', '--rm', '--network', 'none', image, '/bin/bash', '-c',
         'set -e; bash -n /code/predict.sh; bash -n /code/start_jupyter.sh; '
-        'bash /code/predict.sh --help; '
-        'python3 -c "import torch,transformers,peft,ctranslate2,faster_whisper,json; '
-        'from pathlib import Path; '
-        'assert Path(\"/models/llm/model.safetensors.index.json\").is_file(); '
-        'assert Path(\"/models/asr/model.bin\").is_file(); '
-        'assert Path(\"/models/adapter/adapter_model.safetensors\").is_file(); '
-        'n=json.loads(Path(\"/code/predict_notebook.ipynb\").read_text()); '
-        '[compile(\"\".join(c[\"source\"]),\"notebook\",\"exec\") for c in n[\"cells\"] if c[\"cell_type\"]==\"code\"]; '
-        'print(\"OFFLINE_ASSET_IMPORT_CHECK_OK\")"')
-    tar = directory/'zac2026_lifemate.tar.partial'
-    run('image', 'save', '--output', tar, image)
+        'bash /code/predict.sh --help; python3 -c ' + shlex.quote(check_code))
     archive = directory/'zac2026_lifemate.tar.gz'
     partial = archive.with_name(archive.name+'.partial')
-    with tar.open('rb') as source, partial.open('wb') as destination:
-        with gzip.GzipFile(filename='', mode='wb', fileobj=destination, compresslevel=1, mtime=0) as zipped:
-            shutil.copyfileobj(source, zipped, length=8*1024*1024)
+    # Stream binary tar straight into gzip: no second full-size tar on C:.
+    process = subprocess.Popen([*docker, 'image', 'save', '--platform', 'linux/amd64', image],
+                               stdout=subprocess.PIPE)
+    try:
+        compress_archive(process.stdout, partial)
+    except BaseException:
+        process.terminate()
+        process.wait()
+        raise
+    finally:
+        process.stdout.close()
+    if process.wait() != 0:
+        raise RuntimeError('Docker save failed; partial archive was not delivered')
     partial.replace(archive)
     hashes = {}
-    for algorithm in ('md5', 'sha256'):
-        with archive.open('rb') as handle:
-            hashes[algorithm] = hashlib.file_digest(handle, algorithm).hexdigest()
+    digests = {name: hashlib.new(name) for name in ('md5', 'sha256')}
+    with archive.open('rb') as handle:
+        while block := handle.read(8*1024*1024):
+            for digest in digests.values(): digest.update(block)
+    for algorithm, digest in digests.items():
+        hashes[algorithm] = digest.hexdigest()
         archive.with_name(archive.name+'.'+algorithm).write_text(
             hashes[algorithm]+'  '+archive.name+'\n', encoding='ascii')
     run('image', 'load', '--input', archive)

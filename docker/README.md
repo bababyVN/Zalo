@@ -56,7 +56,9 @@ nguồn này thay cho Docker image.
 
 ## Các kiểm chứng còn thiếu
 
-Chưa build/run image thành công vì Docker daemon trên máy đóng gói chưa chạy.
+Trạng thái build/export được ghi trong docker-export-report.json khi xuất image.
+Gói nguồn ZIP không thay thế cho image .tar.gz và báo cáo kiểm tra đó.
+Inference mới dùng SDPA; phiên public Kaggle đã chạy trước đó dùng eager.
 Chưa đo thời gian trên RTX5090 hoặc A30, chưa xác nhận dưới30giây mỗi mẫu.
 Deadline26giây trong code là kiểm soát hợp tác: một lần ASR/generation có thể
 vượt deadline trước khi trả quyền điều khiển. Không coi đây là đảm bảo30giây.

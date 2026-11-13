@@ -17,5 +17,6 @@ COPY assets/result_exports.json /models/result_exports.json
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
 COPY docker/predict.sh docker/start_jupyter.sh docker/predict_notebook.ipynb /code/
 COPY training_code /code/training_code
+COPY build-manifest.json /code/build-manifest.json
 RUN mkdir -p /result && chmod +x /code/predict.sh /code/start_jupyter.sh
 CMD ["/bin/bash", "/code/predict.sh"]
