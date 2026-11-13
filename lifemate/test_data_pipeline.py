@@ -14,6 +14,19 @@ from tools.materialize_data import materialize
 
 
 class DataTests(unittest.TestCase):
+    def test_export_paths_include_successful_history_created_objects(self):
+        catalog = {'apps': [{'id': 'orders', 'tools': [
+            {'name': 'orders.create', 'kind': 'write', 'parameters': {'properties': {}}},
+            {'name': 'orders.cancel', 'kind': 'write', 'parameters': {'properties': {
+                'order_id': {'type': 'string', 'x-ref': 'orders.orders'}}}}]}]}
+        item = {'id': 'fixture', 'history': [{'role': 'assistant',
+            'tool_calls': [{'name': 'orders.create', 'arguments': {}}],
+            'tool_results': [{'result': {'ok': True, 'item': {'id': 'OBSERVED_HISTORY_ID'}}}]}],
+            'label': {'tool_calls': [{'name': 'orders.cancel', 'arguments': {'order_id': 'OBSERVED_HISTORY_ID'}}],
+                'tool_results': [{'ok': True}]}}
+        exports, _ = learn_exports([item], catalog)
+        self.assertEqual(exports['orders.create']['orders.orders'], 'item.id')
+
     def test_app_state_file_reads_are_denied(self):
         with self.assertRaises(PermissionError):
             checked_input(Path("train/train_environment/fixture/state.json"))
@@ -37,6 +50,16 @@ class DataTests(unittest.TestCase):
         result = visible_history(item)
         self.assertEqual(result[0]["content"], "chào")
         self.assertNotIn("audio", result[0])
+
+    def test_explicit_asr_cache_overrides_gold_history_and_never_falls_back(self):
+        item = {'id': 'fixture', 'history': [{'role': 'user', 'audio': 'a.wav',
+                'audio_text': 'CLEAN_GOLD_HISTORY'}]}
+        result = visible_history(item, {'a.wav': 'NOISY_ASR_HISTORY'})
+        self.assertEqual(result[0]['content'], 'NOISY_ASR_HISTORY')
+        self.assertNotIn('CLEAN_GOLD_HISTORY', json.dumps(result))
+        self.assertEqual(item['history'][0]['audio_text'], 'CLEAN_GOLD_HISTORY')
+        with self.assertRaises(ValueError):
+            visible_history(item, {})
 
     def test_code_bundle_contains_only_allowlisted_source(self):
         root = Path(__file__).resolve().parents[1]

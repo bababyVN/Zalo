@@ -106,11 +106,14 @@ def visible_history(item: dict, transcripts: dict | None = None) -> list:
     for turn in history:
         if not isinstance(turn, dict) or turn.get("role") != "user":
             continue
-        text = extract_text(turn)
         audio = turn.get("audio")
-        if not text and transcripts and audio:
-            text = transcripts.get(str(audio))
-        if not text and user_index < len(earlier):
+        if transcripts is not None and audio:
+            if str(audio) not in transcripts:
+                raise ValueError(f"Thiếu ASR cache lịch sử của {item['id']}: {audio}")
+            text = extract_text(transcripts[str(audio)])
+        else:
+            text = extract_text(turn)
+        if not text and transcripts is None and user_index < len(earlier):
             text = extract_text(earlier[user_index])
         if audio and not text:
             raise ValueError(f"Thiếu transcript lịch sử của {item['id']}: chạy bước ASR trước")

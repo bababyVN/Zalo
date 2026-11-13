@@ -1,5 +1,5 @@
 {
-  "README.md": "034dd5bf498f3f09f90ca022b8a76535c9e9d91d9b29e76e701937c9406f4657",
+  "README.md": "3de9809d137dabe769965507aac10e3c3aca1ae6dc6b0376a1ffecbadf2a6a86",
   ".gitignore": "3edd5a4fd4f4fd504b1641cea396c3fa89942318c5da26d9c0ffe8d9ad61e244",
   "kaggle_pipeline.py": "44893a83ae5953cb2cc222fe5a9a9f712cfff2ea3d054522a5931b0c6c098a2d",
   "requirements-kaggle.txt": "80ce97df4d42dfa959ba36607214ca02b6824f4b9e474cd70bf01dfe4b9d79df",
@@ -14,16 +14,16 @@
   "lifemate/__init__.py": "393f555664ca63d80e1761af8169ac1d5ff62cac7ff796baab56366e523dfab6",
   "lifemate/asr_cache.py": "7902192ded1637b34b5ec4dffc79c0bdb38c804b3c1d8aeb88cf18e29e43e1f8",
   "lifemate/budget_audit.py": "9c8dd9b0f2013e833a0849db1c77854f4cd5758d27db4110604b1f05e960bed7",
-  "lifemate/data.py": "edd683b125f77cb6e20543c2705fbc77ab5302aa4e63e8bb68d565934c19bd7b",
+  "lifemate/data.py": "5f71b28d2df391e3da6a92c2d5d2d1a196a8460a144961ea27eb1241e2eea746",
   "lifemate/loss.py": "7cab1d655bffb696c6c0fc370570783b797115434ae6782b4962d709dcf2bb65",
   "lifemate/optimizer_state.py": "9f6736921646cb9e0e6418e1513f057dea9bde488e42cd26157c2491eb3b5ae8",
-  "lifemate/predict.py": "44bf5aae3f53566506ab957cf0f13cb507aad453c3eddf22f5d54a0064d1f053",
-  "lifemate/prepare_data.py": "0400abb694bd7a0970fed2e33c3fc1cae8029109467fe3553fbc4da7fdf6a1a9",
+  "lifemate/predict.py": "76e36a6a82ad628b9af8b9f05a86ebca4bcd68b38c7b25f51c31efc99abd6c17",
+  "lifemate/prepare_data.py": "00b1370b52be3a2d587eb217eb6b5ace93cb1416ef3652c564ce94dc4f1a84a3",
   "lifemate/reference_controller.py": "fa520c0b7118a7148257ebeb4dd54f74d42679ff82c6786714760a6aacbada4a",
-  "lifemate/test_data_pipeline.py": "f9fa4aa234394b9155467451ab96edca6ae670261393144fbf03aca8423bb75b",
+  "lifemate/test_data_pipeline.py": "2b2d87b04c36ba1cebe7324d199c826a8fea3a35a0731eb169e3e8cb522bb31b",
   "lifemate/test_optimizer_state.py": "9d4ff981e924958b71a6049333c4d81227d63ad3a8169f026fc9d4a5fd9484f9",
   "lifemate/test_reference_controller.py": "0c2ccc8166a54669bc650053a422ee2d75d719b0a6e08d6a758bc833dff28dc7",
-  "lifemate/train_lora.py": "63430b91152ff23cb4d6172a8c139539cbf864ba5edb885be21c97e4e405a943",
+  "lifemate/train_lora.py": "58e4aa92ffdb9b21e905814ebee613c780c2bb052004cab6faef6b6270fbf3ef",
   "lifemate/xformers_attention.py": "b312b34627e0c5204dccd90af63ffb65af3c973a5143309b7c9feefeeccffc06",
   "lifemate/PROPOSAL.md": "684ef941ed47d6b52d6036309339b8d2c9ee3d96a03ca0b06864ce5e7d1671a8",
   "tools/report_kaggle.py": "17d1772f654e1d77931229e83cb28007f7f76228692c662b36a56beca7752feb",
@@ -47,5 +47,8 @@
   "tools/collect_public.py": "24b235552fa0acb0157f1e66c5f687c5a7d8d7f22c3879bbbd3115859d0d3e03",
   "lifemate/test_predict_preservation.py": "ccdf8a92fb9ea7e37c0a9b2e076e88ca928a31dc835a977dc84ae34c7853132e",
   "tools/run_local_public.py": "94b75085782e23b3b3f619bf350d47350356056d6d31a0e5a779f230859a60e8",
-  "tools/export_after_local.py": "2e9cef7a40fd4cc225bd516e61679bd66768dbd281bd786e338ada53ceeab4de"
+  "tools/export_after_local.py": "2e9cef7a40fd4cc225bd516e61679bd66768dbd281bd786e338ada53ceeab4de",
+  "tools/audit_gold_controller.py": "f6fe19bdc60bd4d4ad79bbe53401f5d8af31e2eb7d8db5624d29dd415de97030",
+  "tools/evaluate_train_agent.py": "e595624e18ee85b14163cc436e269fec02c65830e634caebb97748403b1b2f3c",
+  "tools/run_repair_pilot.py": "a0d452627285cfd366c743fb1baca2ab8b0e4a7299c94d8eca6eb76ba59a2d8e"
 }

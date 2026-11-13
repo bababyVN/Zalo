@@ -21,6 +21,8 @@ def main():
     parser.add_argument("--backend", choices=["unsloth", "peft"], default="unsloth")
     parser.add_argument("--profile", choices=["8gb", "16gb"], default="8gb")
     parser.add_argument("--resume", default=None)
+    parser.add_argument("--initial-adapter", help="Warm-start trainable LoRA weights with a fresh optimizer")
+    parser.add_argument("--learning-rate", type=float, default=1e-4)
     parser.add_argument("--seq-length", type=int)
     parser.add_argument("--max-steps", type=int, default=-1)
     parser.add_argument("--epochs", type=float, default=2)
@@ -35,6 +37,10 @@ def main():
     parser.add_argument("--quantization", choices=["nf4", "bf16"], default="nf4")
     parser.add_argument("--stop-after-step", type=int, default=0)
     args = parser.parse_args()
+    if args.initial_adapter and (args.resume or args.backend != 'peft'):
+        raise ValueError('initial-adapter is PEFT-only and separate from full optimizer resume')
+    if not 0 < args.learning_rate <= 1e-3:
+        raise ValueError('learning-rate must be positive and <=1e-3')
 
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
@@ -76,7 +82,7 @@ def main():
             random_state=42, use_rslora=False, loftq_config=None)
     else:
         from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-        from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+        from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
         tokenizer = AutoTokenizer.from_pretrained(args.model, local_files_only=True)
         attention = "sdpa" if capability >= (7, 5) else "eager"
         if args.attention == "xformers":
@@ -101,9 +107,14 @@ def main():
         # lower precision for their math. Keeping frozen storage low saves VRAM.
         model.get_input_embeddings().to(dtype=dtype)
         model.get_output_embeddings().to(dtype=dtype)
-        model = get_peft_model(model, LoraConfig(
-            r=rank, lora_alpha=2*rank, lora_dropout=0.0, bias="none",
-            target_modules=targets, task_type="CAUSAL_LM"))
+        if args.initial_adapter:
+            model = PeftModel.from_pretrained(model, args.initial_adapter, is_trainable=True,
+                                              local_files_only=True)
+            print({'warm_started_trainable_adapter': args.initial_adapter}, flush=True)
+        else:
+            model = get_peft_model(model, LoraConfig(
+                r=rank, lora_alpha=2*rank, lora_dropout=0.0, bias="none",
+                target_modules=targets, task_type="CAUSAL_LM"))
         from lifemate.loss import install_assistant_forward
         install_assistant_forward(model, dtype)
     model.config.use_cache = False
@@ -155,7 +166,7 @@ def main():
         output_dir=args.output, per_device_train_batch_size=1,
         per_device_eval_batch_size=1, gradient_accumulation_steps=args.grad_accum,
         num_train_epochs=args.epochs, max_steps=args.max_steps,
-        learning_rate=1e-4, warmup_ratio=0.05,
+        learning_rate=args.learning_rate, warmup_ratio=0.05,
         lr_scheduler_type="cosine", weight_decay=0.0, max_grad_norm=1.0,
         optim=args.optim, bf16=bf16, fp16=not bf16,
         gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},

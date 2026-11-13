@@ -172,6 +172,19 @@ trong `.publish/kaggle-auth` đã được gitignore. Không gửi verification 
 
 ## Kiểm thử và phương án chi tiết
 
+`tools/evaluate_train_agent.py` là công cụ đánh giá **chỉ dành cho train**.
+Scorer dùng `get_state()` trước khi gọi agent để ghép nhãn `final_state` và
+kiểm tra hash; dữ liệu state và label không được đưa vào policy. Agent vẫn
+chỉ dùng validate/call/get_tool_calls/get_state_hash. Không dùng công cụ đánh
+giá này cho public_test/private_test. Hash/strict-trace trên holdout là chẩn
+đoán, không thay thế điểm chấm BTC hoặc phép đo RTX5090.
+
+Code hiện tại đã sửa ASR-history augmentation và học ID-path từ lịch sử có
+tool result thành công. Để reproduce riêng checkpoint267 cũ, dùng source tại
+commit6742bde (lịch sử train còn dùng transcript chuẩn). Phiên sửa tiếp dùng
+`--initial-adapter` để tải LoRA trainable với optimizer mới; `--resume` dành
+cho checkpoint có optimizer/RNG của cùng phiên. Hai chế độ không dùng chung.
+
 Đánh giá theo episode dùng đúng holdout seed42 đã tách khi train (342 episode).
 Trên Kaggle, gắn kernel checkpoint đã COMPLETE, kernel base weights và hai dataset
 private, sau đó dùng các đối số sau cho `kaggle_pipeline.py`:

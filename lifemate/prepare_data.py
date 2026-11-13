@@ -30,7 +30,25 @@ def learn_exports(items, catalog):
     votes = defaultdict(Counter)
     all_specs = {t["name"]: t for app in catalog["apps"] for t in app["tools"]}
     for item in items:
-        trace = gold_trace(item)
+        history = []
+        for turn in item.get('history', []):
+            if turn.get('role') != 'assistant':
+                continue
+            for call, result in zip(turn.get('tool_calls', []), turn.get('tool_results', [])):
+                name = call.get('name')
+                if name not in all_specs:
+                    continue
+                if isinstance(result, dict) and 'result' in result and 'ok' not in result:
+                    result = result['result']
+                if not isinstance(result, dict) or not result.get('ok', False):
+                    continue
+                arguments = call.get('arguments', {})
+                if isinstance(arguments, str):
+                    arguments = json.loads(arguments)
+                history.append((name, arguments, result))
+        # Earlier successful tool results are visible input, including objects
+        # created in earlier turns. Learn their ID paths using TRAIN evidence.
+        trace = history + gold_trace(item)
         for index, (name, _, result) in enumerate(trace):
             if all_specs[name]["kind"] not in {"read", "write"}:
                 continue
@@ -57,18 +75,21 @@ def prepare(root, output, asr_cache=None):
     stats = {}
     for name, subset in (("train", train), ("valid", valid)):
         count = 0
+        asr_views = 0
         with (output / f"{name}_steps.jsonl").open("w", encoding="utf-8") as handle:
             for index, item in enumerate(subset):
                 tools = select_tools(catalog, item["context"])
                 clean = latest_train_text(item)
-                history = visible_history(item, transcripts)
+                history = visible_history(item)
                 views = [clean]
                 noisy = transcripts.get(str(item["audio"]))
-                if noisy and noisy != clean:
+                if noisy:
                     # Bounded 50/50 clean/ASR mixture, not an unbounded doubling
                     # of training tokens under the 30h Kaggle budget.
                     if hashlib.sha256(("asr42:"+item["id"]).encode()).digest()[0] < 128:
                         views = [noisy]
+                        history = visible_history(item, transcripts)
+                        asr_views += 1
                 for text in views:
                     for row in step_rows(item, tools, text, history):
                         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -84,6 +105,7 @@ def prepare(root, output, asr_cache=None):
                     handle.write(json.dumps(row, ensure_ascii=False) + "\n")
                     count += 1
         stats[name] = {"episodes": len(subset), "rows": count,
+                       "asr_view_episodes": asr_views,
                        "ids": [item["id"] for item in subset]}
     exports, evidence = learn_exports(train, catalog)
     (output / "result_exports.json").write_text(json.dumps(exports, ensure_ascii=False, indent=2), encoding="utf-8")

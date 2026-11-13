@@ -44,7 +44,8 @@ class LocalPolicy:
             quantization_config=BitsAndBytesConfig(load_in_4bit=True,
                 bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
                 bnb_4bit_compute_dtype=dtype))
-        self.model = PeftModel.from_pretrained(base, adapter_path, local_files_only=True).eval()
+        self.model = (PeftModel.from_pretrained(base, adapter_path, local_files_only=True)
+                      if adapter_path else base).eval()
         self.remaining = 1024
         self.metrics = []
         from lmformatenforcer.integrations.transformers import build_token_enforcer_tokenizer_data
