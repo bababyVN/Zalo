@@ -1,11 +1,11 @@
 {
-  "README.md": "3de9809d137dabe769965507aac10e3c3aca1ae6dc6b0376a1ffecbadf2a6a86",
+  "README.md": "cceb82efca003f959e6f44f276467f177734e897fb11595939676eacbc3c2467",
   ".gitignore": "3edd5a4fd4f4fd504b1641cea396c3fa89942318c5da26d9c0ffe8d9ad61e244",
   "kaggle_pipeline.py": "44893a83ae5953cb2cc222fe5a9a9f712cfff2ea3d054522a5931b0c6c098a2d",
   "requirements-kaggle.txt": "80ce97df4d42dfa959ba36607214ca02b6824f4b9e474cd70bf01dfe4b9d79df",
   "requirements-publish.txt": "4b393e7f96215654787e296d0143b00c159fa22f9696a967907a75a57a609c72",
   "login_kaggle.cmd": "714cfa8329b54c82039c814382770041711b9b00733974b99e7d72f086c3af9f",
-  "tools/build_kaggle.py": "91178a06f0327daa1a888597ebe4ee4ddceb048b049ea26a18cde5f9c568002b",
+  "tools/build_kaggle.py": "e079bab1f0cd025a6e818222ead08155b4d64067bf64cdd3b2c5f46e0a60f271",
   "tools/kaggle_cli.py": "162899e97ff6d652b15cd91b6b44198a49c4f3b29c6032f646b4313cadff1412",
   "tools/kaggle_status.py": "ee29aa4ad551daed1769d6e7385f64469c0bd4202df6e706913fd71582a221ea",
   "tools/materialize_data.py": "22950b5a15b193c06ac164e06b84552055889b36c9d12658a063681b7bd309ef",
@@ -50,5 +50,7 @@
   "tools/export_after_local.py": "2e9cef7a40fd4cc225bd516e61679bd66768dbd281bd786e338ada53ceeab4de",
   "tools/audit_gold_controller.py": "f6fe19bdc60bd4d4ad79bbe53401f5d8af31e2eb7d8db5624d29dd415de97030",
   "tools/evaluate_train_agent.py": "e595624e18ee85b14163cc436e269fec02c65830e634caebb97748403b1b2f3c",
-  "tools/run_repair_pilot.py": "a0d452627285cfd366c743fb1baca2ab8b0e4a7299c94d8eca6eb76ba59a2d8e"
+  "tools/run_repair_pilot.py": "a0d452627285cfd366c743fb1baca2ab8b0e4a7299c94d8eca6eb76ba59a2d8e",
+  "tools/build_kaggle_repair.py": "e4b255e194d6e19cd2b9c7db2588a58f394d02e8f7f02db4431f9fe80e863988",
+  "tools/run_kaggle_repair.py": "fc6c40f767b6cb675b664f6e9272518ea870089efa6dee549f9ef7a296476983"
 }

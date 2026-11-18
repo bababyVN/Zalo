@@ -185,6 +185,16 @@ commit6742bde (lịch sử train còn dùng transcript chuẩn). Phiên sửa ti
 `--initial-adapter` để tải LoRA trainable với optimizer mới; `--resume` dành
 cho checkpoint có optimizer/RNG của cùng phiên. Hai chế độ không dùng chung.
 
+Phiên sửa chỉ chạy trên Kaggle có thể đóng gói bằng
+`python tools/build_kaggle_repair.py --output build/kaggle-repair` rồi đẩy bằng
+`python tools/kaggle_cli.py kernels push -p build/kaggle-repair`. Đây là thao tác
+khởi chạy GPU Kaggle, không chạy model local. Phiên private gắn checkpoint267,
+base weights và hai dataset đã có; đo baseline với ASR trên64episode holdout,
+warm-start optimizer mới với dữ liệu đã sửa, giới hạn75bước hoặc4giờ train,
+rồi đo candidate trên cùng64episode. Hai điều kiện dùng cùng ID-path đã sửa.
+Kết quả nằm trong `repair/comparison.json`; checkpoint và nhật ký cũng được lưu.
+Phiên này không tạo dự đoán public hay tự nộp bài lên leaderboard.
+
 Đánh giá theo episode dùng đúng holdout seed42 đã tách khi train (342 episode).
 Trên Kaggle, gắn kernel checkpoint đã COMPLETE, kernel base weights và hai dataset
 private, sau đó dùng các đối số sau cho `kaggle_pipeline.py`:
